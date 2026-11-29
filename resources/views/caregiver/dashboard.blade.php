@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'AutiSync') }} — Caregiver Dashboard</title>
+    <title>{{ config('app.name', 'AutiSync') }}: Caregiver Dashboard</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.tailwindcss.com"></script>
@@ -253,7 +253,7 @@
                         </p>
                     @elseif ($children->isNotEmpty())
                         <p class="text-[var(--ink-soft)] text-sm max-w-2xl mb-6 leading-relaxed">
-                            You’re currently following progress for <strong class="text-[var(--ink)]">{{ $children->count() }} {{ \Illuminate\Support\Str::plural('child', $children->count()) }}</strong> (<strong class="text-[var(--ink)]">{{ $children->pluck('first_name')->join(', ', ' and ') }}</strong>). Share your first home update whenever you are ready — every small note helps!
+                            You’re currently following progress for <strong class="text-[var(--ink)]">{{ $children->count() }} {{ \Illuminate\Support\Str::plural('child', $children->count()) }}</strong> (<strong class="text-[var(--ink)]">{{ $children->pluck('first_name')->join(', ', ' and ') }}</strong>). Share your first home update whenever you are ready; every small note helps!
                         </p>
                     @else
                         <p class="text-[var(--ink-soft)] text-sm max-w-2xl mb-6 leading-relaxed">
@@ -289,7 +289,7 @@
                     <div class="bg-white border border-[var(--line)] rounded-2xl p-4">
                         <p class="eyebrow uppercase mb-1">How Activities Go</p>
                         <p class="text-2xl font-extrabold tracking-tight">
-                            {{ $avgSuccessRate !== null ? number_format($avgSuccessRate, 0) . '%' : '—' }}
+                            {{ $avgSuccessRate !== null ? number_format($avgSuccessRate, 0) . '%' : 'N/A' }}
                         </p>
                         <p class="text-[11px] text-[var(--ink-soft)] mt-0.5">Average comfortable completion</p>
                     </div>
@@ -514,7 +514,7 @@
                                             Social: <strong class="text-[var(--ink)]">{{ $obs->social_interaction_score }}/10</strong> ·
                                             Engagement: <strong class="text-[var(--ink)]">{{ $obs->engagement_level }}/10</strong>
                                             @if ($obs->notes)
-                                                — "{{ \Illuminate\Support\Str::limit($obs->notes, 60) }}"
+                                                : "{{ \Illuminate\Support\Str::limit($obs->notes, 60) }}"
                                             @endif
                                         </p>
                                     </div>

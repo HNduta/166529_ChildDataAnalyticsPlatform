@@ -304,7 +304,7 @@
                     <div class="bg-white border border-[var(--line)] rounded-2xl p-5">
                         <p class="eyebrow uppercase">Average Success Rate</p>
                         <p class="mt-2 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
-                            {{ $childAvgSuccess !== null ? number_format($childAvgSuccess, 0) . '%' : '—' }}
+                            {{ $childAvgSuccess !== null ? number_format($childAvgSuccess, 0) . '%' : 'N/A' }}
                         </p>
                         <p class="mt-1 text-xs text-[var(--ink-soft)]">Average session task attainment</p>
                     </div>
@@ -312,7 +312,7 @@
                     <div class="bg-white border border-[var(--line)] rounded-2xl p-5">
                         <p class="eyebrow uppercase">Avg. Session Duration</p>
                         <p class="mt-2 text-3xl font-extrabold tracking-tight">
-                            {{ $childAvgDuration !== null ? round($childAvgDuration) . ' min' : '—' }}
+                            {{ $childAvgDuration !== null ? round($childAvgDuration) . ' min' : 'N/A' }}
                         </p>
                         <p class="mt-1 text-xs text-[var(--ink-soft)]">Per observation session</p>
                     </div>
@@ -481,10 +481,10 @@
                                         <tr class="hover:bg-[var(--canvas)] transition">
                                             <td class="py-2.5 px-3 font-semibold">{{ $rec->observation_date?->format('M d, Y') }}</td>
                                             <td class="py-2.5 px-3 font-bold text-[var(--ink)]">{{ number_format($rec->success_rate, 0) }}%</td>
-                                            <td class="py-2.5 px-3 text-[var(--ink-soft)]">{{ $rec->session_duration_minutes ?? '—' }} min</td>
+                                            <td class="py-2.5 px-3 text-[var(--ink-soft)]">{{ $rec->session_duration_minutes ?? 'N/A' }} min</td>
                                             <td class="py-2.5 px-3">{{ $rec->communication_score }}/10</td>
                                             <td class="py-2.5 px-3">{{ $rec->social_interaction_score }}/10</td>
-                                            <td class="py-2.5 px-3 text-[var(--ink-soft)] max-w-xs truncate">{{ $rec->notes ?? '—' }}</td>
+                                            <td class="py-2.5 px-3 text-[var(--ink-soft)] max-w-xs truncate">{{ $rec->notes ?? 'No notes' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

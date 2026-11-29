@@ -1,5 +1,5 @@
 {
-    "project": "AI-Driven Child Data Analytics Platform for Early Cognitive Support of Children with ASD",
+    "project": "A Machine Learning-Based Child Data Analytics Platform for Early Cognitive Support of Children with ASD",
     "phase": "Model Improvement and Optimization Milestone",
     "algorithms_evaluated": [
         "Decision Tree",
@@ -34,26 +34,26 @@
     ],
     "decision_tree_results": {
         "baseline": {
-            "test_roc_auc": 0.611,
-            "test_recall": 0.5135,
+            "test_roc_auc": 0.6491,
+            "test_recall": 0.6216,
             "cv_roc_auc": 0.5826
         },
         "optimized": {
-            "test_roc_auc": 0.6442,
-            "test_recall_default_050": 0.6486,
+            "test_roc_auc": 0.6645,
+            "test_recall_default_050": 0.5946,
             "test_recall_screening_040": 0.7297,
             "cv_roc_auc": 0.6006
         }
     },
     "naive_bayes_results": {
         "baseline": {
-            "test_roc_auc": 0.6348,
-            "test_pr_auc": 0.2767,
+            "test_roc_auc": 0.625,
+            "test_pr_auc": 0.2778,
             "cv_roc_auc": 0.6191
         },
         "optimized": {
-            "test_roc_auc": 0.6433,
-            "test_pr_auc": 0.2964,
+            "test_roc_auc": 0.6364,
+            "test_pr_auc": 0.2925,
             "cv_roc_auc": 0.632
         }
     },

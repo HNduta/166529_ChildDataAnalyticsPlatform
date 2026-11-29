@@ -54,7 +54,7 @@ class Recommendation extends Model
                 ],
                 'how_to_practise' => "Choose one relaxed moment each day (such as snack time or story time). Get down to {$childName}'s eye level, offer a choice, and pause for 5 seconds so they have unhurried time to respond in their own way.",
                 'what_to_look_out_for' => "Notice if {$childName} points, reaches, makes eye contact, uses a picture card, or tries a sound or word to show what they want.",
-                'helpful_reminder' => 'Every communication attempt counts — whether it is a glance, a gesture, a sound, or a word. Celebrate each small effort warmly.',
+                'helpful_reminder' => 'Every communication attempt counts: whether it is a glance, a gesture, a sound, or a word. Celebrate each small effort warmly.',
                 'when_to_seek_guidance' => "If {$childName} seems frequently frustrated when trying to express needs, share your home notes with your clinician so they can suggest tailored visual or speech supports.",
             ];
         }
@@ -96,13 +96,13 @@ class Recommendation extends Model
                 'area' => 'Calm Routines & Transitions',
                 'why_it_matters' => "Predictable routines and gentle warnings before changes help {$childName} feel secure and reduce overwhelm when moving from one activity to another.",
                 'what_you_can_do' => [
-                    'Give a calm 5-minute and 2-minute heads-up before ending a favourite activity (using a visual timer or a simple "first–then" card).',
+                    'Give a calm 5 minute and 2 minute heads up before ending a favourite activity (using a visual timer or a simple "first, then" card).',
                     'Create a quiet, cozy corner at home with a soft blanket, favourite comfort item, or dim lighting for calming breaks.',
-                    'Keep a short, familiar transition ritual — such as a tidy-up song or carrying a special toy to the next room.',
+                    'Keep a short, familiar transition ritual: such as a tidy up song or carrying a special toy to the next room.',
                 ],
                 'how_to_practise' => "Before switching activities, show {$childName} what is ending and what is coming next ('First put blocks in the basket, then snack time'). Allow a short calm break if they seem tired or overloaded.",
                 'what_to_look_out_for' => "Watch for smoother transitions, quicker settling after a change in plans, or {$childName} choosing to take a quiet break when feeling overwhelmed.",
-                'helpful_reminder' => 'Big feelings during transitions are a normal way children show that change is hard — your calm, steady presence is their best anchor.',
+                'helpful_reminder' => 'Big feelings during transitions are a normal way children show that change is hard; your calm, steady presence is their best anchor.',
                 'when_to_seek_guidance' => "If transitions or sensory environments regularly lead to intense distress that is hard to soothe, share your observations with {$childName}'s clinician.",
             ];
         }

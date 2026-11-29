@@ -262,14 +262,14 @@
                                 <tr>
                                     <td class="py-2 px-2 font-semibold">Assessment domain</td>
                                     <td class="py-2 px-2 text-[var(--ink-soft)]">The specific developmental area being evaluated during this assessment.</td>
-                                    <td class="py-2 px-2">Communication, Social, Adaptive, Behavioral, Motor</td>
+                                    <td class="py-2 px-2">Communication, Social Interaction, Adaptive Skills, Behavior Regulation, Motor Skills, Sensory Processing, Cognitive/Academic</td>
                                     <td class="py-2 px-2 font-bold text-emerald-700">Communication</td>
                                     <td class="py-2 px-2 font-bold text-[var(--accent)]">Communication</td>
                                 </tr>
                                 <tr>
                                     <td class="py-2 px-2 font-semibold">Sex / Gender</td>
-                                    <td class="py-2 px-2 text-[var(--ink-soft)]">The child's biological sex for standardized clinical norming.</td>
-                                    <td class="py-2 px-2">Female or Male</td>
+                                    <td class="py-2 px-2 text-[var(--ink-soft)]">The child's demographic category for standardized clinical norming.</td>
+                                    <td class="py-2 px-2">Female, Male, or Non-binary</td>
                                     <td class="py-2 px-2 font-bold text-emerald-700">Female</td>
                                     <td class="py-2 px-2 font-bold text-[var(--accent)]">Female</td>
                                 </tr>
@@ -283,14 +283,14 @@
                                 <tr>
                                     <td class="py-2 px-2 font-semibold">Primary domain</td>
                                     <td class="py-2 px-2 text-[var(--ink-soft)]">The child's main area of clinical focus for their long-term intervention plan.</td>
-                                    <td class="py-2 px-2">Communication, Social, Adaptive, Behavioral, Sensory</td>
+                                    <td class="py-2 px-2">Communication, Social Interaction, Adaptive Skills, Behavior Regulation, Motor Skills, Sensory Processing, Cognitive/Academic</td>
                                     <td class="py-2 px-2 font-bold text-emerald-700">Communication</td>
                                     <td class="py-2 px-2 font-bold text-[var(--accent)]">Communication</td>
                                 </tr>
                                 <tr>
                                     <td class="py-2 px-2 font-semibold">ADOS-2 comparison score category</td>
                                     <td class="py-2 px-2 text-[var(--ink-soft)]">The overall ADOS-2 calibrated severity band indicating the level of autism spectrum-related symptoms.</td>
-                                    <td class="py-2 px-2">Minimal to No, Low, Moderate, or High</td>
+                                    <td class="py-2 px-2">Low, Moderate, or High</td>
                                     <td class="py-2 px-2 font-bold text-emerald-700">Low</td>
                                     <td class="py-2 px-2 font-bold text-[var(--accent)]">High</td>
                                 </tr>
@@ -332,24 +332,24 @@
                                 ],
                                 'age_years' => [
                                     'label' => 'Age in years',
-                                    'hint' => 'Number (1 to 18) · Chronological age in years (decimals allowed for months, e.g. 4.0 or 4.5).',
+                                    'hint' => 'Number (1 to 18) · Chronological age in years (model calibrated for ages 2 to 8; decimals allowed, e.g. 4.0 or 4.5).',
                                     'step' => 'any',
-                                    'min' => '0',
-                                    'max' => '120',
+                                    'min' => '1',
+                                    'max' => '18',
                                 ],
                                 'ados2_social_affect' => [
                                     'label' => 'ADOS-2 social affect score',
                                     'hint' => 'Number (0 to 20) · Raw score from ADOS-2 Social Affect (SA) measuring social reciprocity and joint attention.',
                                     'step' => 'any',
                                     'min' => '0',
-                                    'max' => '30',
+                                    'max' => '20',
                                 ],
                                 'ados2_rrb' => [
                                     'label' => 'ADOS-2 restricted and repetitive behaviour score',
                                     'hint' => 'Number (0 to 10) · Raw score from ADOS-2 RRB domain measuring sensory interests and rigid routines.',
                                     'step' => 'any',
                                     'min' => '0',
-                                    'max' => '20',
+                                    'max' => '10',
                                 ],
                                 'cognitive_verbal_percentile' => [
                                     'label' => 'Cognitive verbal percentile',
@@ -384,35 +384,57 @@
                                     'hint' => 'Whole number (0 to 10) · Total active therapeutic interventions (e.g., Speech + OT = 2).',
                                     'step' => '1',
                                     'min' => '0',
-                                    'max' => '20',
+                                    'max' => '10',
                                 ],
+                            ];
+
+                            $domainOptions = [
+                                'Communication' => 'Communication',
+                                'Social Interaction' => 'Social Interaction',
+                                'Adaptive Skills' => 'Adaptive Skills',
+                                'Behavior Regulation' => 'Behavior Regulation',
+                                'Motor Skills' => 'Motor Skills',
+                                'Sensory Processing' => 'Sensory Processing',
+                                'Cognitive/Academic' => 'Cognitive / Academic',
                             ];
 
                             $selectFields = [
                                 'domain' => [
                                     'label' => 'Assessment domain',
-                                    'hint' => 'Specific developmental area being evaluated during this assessment.',
-                                    'options' => ['Communication', 'Social', 'Adaptive', 'Behavioral', 'Motor', 'Cognitive'],
+                                    'hint' => 'Specific developmental area being evaluated during this assessment (matches trained model categories).',
+                                    'options' => $domainOptions,
                                 ],
                                 'gender' => [
                                     'label' => 'Sex / Gender',
-                                    'hint' => 'Biological sex for standardized clinical norming.',
-                                    'options' => ['Female', 'Male', 'Other'],
+                                    'hint' => 'Demographic category used in the trained developmental dataset.',
+                                    'options' => [
+                                        'Female' => 'Female',
+                                        'Male' => 'Male',
+                                        'Non-binary' => 'Non-binary',
+                                    ],
                                 ],
                                 'support_level' => [
                                     'label' => 'Support level',
                                     'hint' => 'DSM-5 ASD severity classification based on required level of support.',
-                                    'options' => ['Level 1', 'Level 2', 'Level 3'],
+                                    'options' => [
+                                        'Level 1' => 'Level 1',
+                                        'Level 2' => 'Level 2',
+                                        'Level 3' => 'Level 3',
+                                    ],
                                 ],
                                 'primary_domain' => [
                                     'label' => 'Primary domain',
-                                    'hint' => 'Main area of clinical focus for the long-term intervention plan.',
-                                    'options' => ['Communication', 'Social', 'Adaptive', 'Behavioral', 'Sensory', 'Cognitive'],
+                                    'hint' => 'Main area of clinical focus for the long-term intervention plan (matches trained model categories).',
+                                    'options' => $domainOptions,
                                 ],
                                 'ados2_comparison_score' => [
                                     'label' => 'ADOS-2 comparison score category',
-                                    'hint' => 'Overall ADOS-2 calibrated severity band.',
-                                    'options' => ['Minimal to No', 'Low', 'Moderate', 'High'],
+                                    'hint' => 'Overall ADOS-2 calibrated severity band (Low, Moderate, or High).',
+                                    'options' => [
+                                        'low' => 'Low',
+                                        'moderate' => 'Moderate',
+                                        'high' => 'High',
+                                    ],
                                 ],
                             ];
                         @endphp
@@ -441,9 +463,16 @@
                             @foreach ($selectFields as $name => $meta)
                                 @php
                                     $currentVal = (string) old($name, $inputs[$name] ?? '');
-                                    $optionsList = $meta['options'];
-                                    if ($currentVal !== '' && !in_array($currentVal, $optionsList, true)) {
-                                        $optionsList[] = $currentVal;
+                                    $optionsMap = $meta['options'];
+                                    $hasMatch = false;
+                                    foreach ($optionsMap as $optVal => $optLabel) {
+                                        if (strtolower($currentVal) === strtolower((string) $optVal) || strtolower($currentVal) === strtolower((string) $optLabel)) {
+                                            $hasMatch = true;
+                                            break;
+                                        }
+                                    }
+                                    if ($currentVal !== '' && !$hasMatch) {
+                                        $optionsMap[$currentVal] = $currentVal;
                                     }
                                 @endphp
                                 <div>
@@ -452,9 +481,9 @@
                                     </label>
                                     <select id="{{ $name }}" name="{{ $name }}" required class="field-input">
                                         <option value="">Select {{ strtolower($meta['label']) }}...</option>
-                                        @foreach ($optionsList as $opt)
-                                            <option value="{{ $opt }}" {{ strtolower($currentVal) === strtolower($opt) ? 'selected' : '' }}>
-                                                {{ $opt }}
+                                        @foreach ($optionsMap as $optVal => $optLabel)
+                                            <option value="{{ $optVal }}" {{ (strtolower($currentVal) === strtolower((string) $optVal) || strtolower($currentVal) === strtolower((string) $optLabel)) ? 'selected' : '' }}>
+                                                {{ $optLabel }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -484,12 +513,17 @@
                                     You can now calculate or update {{ $record->child->first_name }}'s clinical progress status and caregiver home support guides.
                                 </p>
                             </div>
-                            <form method="POST" action="{{ route('behavioural-records.predict', $record) }}" class="shrink-0">
+                            <form
+                                method="POST"
+                                action="{{ route('behavioural-records.predict', $record) }}"
+                                class="shrink-0"
+                                onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn) { btn.disabled = true; btn.classList.add('opacity-70', 'cursor-not-allowed'); btn.querySelector('.btn-label').textContent = 'Generating...'; }"
+                            >
                                 @csrf
                                 <input type="hidden" name="redirect_to" value="/clinician/children/{{ $record->child->id }}">
                                 <button type="submit" class="inline-flex items-center gap-1.5 bg-[var(--ink)] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg hover:opacity-90 transition">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    Calculate Clinical Progress Status
+                                    <span class="btn-label">Calculate Clinical Progress Status</span>
                                 </button>
                             </form>
                         </div>
@@ -518,7 +552,7 @@
                 gender: 'Female',
                 support_level: 'Level 1',
                 primary_domain: 'Communication',
-                ados2_comparison_score: 'Low'
+                ados2_comparison_score: 'low'
             },
             B: {
                 avg_success_first_2: 35,
@@ -534,7 +568,7 @@
                 gender: 'Female',
                 support_level: 'Level 2',
                 primary_domain: 'Communication',
-                ados2_comparison_score: 'High'
+                ados2_comparison_score: 'high'
             }
         };
 

@@ -375,7 +375,7 @@
 
                             {{ $averageSuccessRate !== null
                                 ? number_format($averageSuccessRate, 1) . '%'
-                                : '—' }}
+                                : 'N/A' }}
 
                         </p>
 
@@ -398,7 +398,7 @@
 
                             {{ $averageDuration !== null
                                 ? number_format($averageDuration, 0) . ' min'
-                                : '—' }}
+                                : 'N/A' }}
 
                         </p>
 
@@ -633,7 +633,7 @@
                                                 @else
 
                                                     <span class="text-[var(--ink-soft)]">
-                                                        —
+                                                        N/A
                                                     </span>
 
                                                 @endif

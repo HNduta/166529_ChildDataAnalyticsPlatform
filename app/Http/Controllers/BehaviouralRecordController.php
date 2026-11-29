@@ -171,7 +171,71 @@ class BehaviouralRecordController extends Controller
                 'string',
                 'max:2000',
             ],
+
+            'activity_task' => [
+                'nullable',
+                'string',
+                'max:200',
+            ],
+
+            'successful_attempts' => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:100',
+            ],
+
+            'total_attempts' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:100',
+            ],
+
+            'prompt_type' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
         ];
+    }
+
+    /**
+     * Build a clear, objective note summary when structured task details are provided.
+     */
+    private function composeObjectiveNotes(array $validated): ?string
+    {
+        $parts = [];
+
+        if (!empty($validated['activity_task'])) {
+            $parts[] = 'Activity: ' . trim((string) $validated['activity_task']);
+        }
+
+        if (
+            isset($validated['successful_attempts'], $validated['total_attempts'])
+            && $validated['successful_attempts'] !== null
+            && $validated['total_attempts'] !== null
+        ) {
+            $parts[] = 'Completed: ' . $validated['successful_attempts'] . ' of ' . $validated['total_attempts'] . ' tries';
+        }
+
+        if (!empty($validated['prompt_type'])) {
+            $parts[] = 'Help needed: ' . trim((string) $validated['prompt_type']);
+        }
+
+        $freeNotes = trim((string) ($validated['notes'] ?? ''));
+
+        if (empty($parts)) {
+            return $freeNotes !== '' ? $freeNotes : null;
+        }
+
+        $prefix = implode(' | ', $parts);
+
+        if ($freeNotes !== '' && !str_contains($freeNotes, $prefix)) {
+            return mb_substr($prefix . "\n" . $freeNotes, 0, 2000);
+        }
+
+        return mb_substr($freeNotes !== '' ? $freeNotes : $prefix, 0, 2000);
     }
 
     // Save a new behavioural observation.
@@ -209,6 +273,18 @@ class BehaviouralRecordController extends Controller
             ->children()
             ->findOrFail($validated['child_id']);
 
+        $computedSuccessRate = $validated['success_rate'];
+        if (
+            isset($validated['successful_attempts'], $validated['total_attempts'])
+            && (int) $validated['total_attempts'] > 0
+            && (int) $validated['successful_attempts'] <= (int) $validated['total_attempts']
+        ) {
+            $computedSuccessRate = round(
+                ((int) $validated['successful_attempts'] / (int) $validated['total_attempts']) * 100,
+                1
+            );
+        }
+
         $child->behaviouralRecords()->create([
             'caregiver_id' => $request->user()->id,
             'observation_date' => $validated['observation_date'],
@@ -218,10 +294,10 @@ class BehaviouralRecordController extends Controller
             'repetitive_behaviour_score' => $validated['repetitive_behaviour_score'],
             'session_duration_minutes' =>
                 $validated['session_duration_minutes'] ?? null,
-            'success_rate' => $validated['success_rate'],
+            'success_rate' => $computedSuccessRate,
             'prompts_required' => $validated['prompts_required'] ?? null,
             'eye_contact_rating' => $validated['eye_contact_rating'] ?? null,
-            'notes' => $validated['notes'] ?? null,
+            'notes' => $this->composeObjectiveNotes($validated),
         ]);
 
         return redirect()
@@ -296,6 +372,18 @@ class BehaviouralRecordController extends Controller
             ->children()
             ->findOrFail($validated['child_id']);
 
+        $computedSuccessRate = $validated['success_rate'];
+        if (
+            isset($validated['successful_attempts'], $validated['total_attempts'])
+            && (int) $validated['total_attempts'] > 0
+            && (int) $validated['successful_attempts'] <= (int) $validated['total_attempts']
+        ) {
+            $computedSuccessRate = round(
+                ((int) $validated['successful_attempts'] / (int) $validated['total_attempts']) * 100,
+                1
+            );
+        }
+
         $record->update([
             'child_id' => $child->id,
             'observation_date' => $validated['observation_date'],
@@ -305,10 +393,10 @@ class BehaviouralRecordController extends Controller
             'repetitive_behaviour_score' => $validated['repetitive_behaviour_score'],
             'session_duration_minutes' =>
                 $validated['session_duration_minutes'] ?? null,
-            'success_rate' => $validated['success_rate'],
+            'success_rate' => $computedSuccessRate,
             'prompts_required' => $validated['prompts_required'] ?? null,
             'eye_contact_rating' => $validated['eye_contact_rating'] ?? null,
-            'notes' => $validated['notes'] ?? null,
+            'notes' => $this->composeObjectiveNotes($validated),
         ]);
 
         return redirect()

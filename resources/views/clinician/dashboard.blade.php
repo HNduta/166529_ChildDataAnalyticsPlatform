@@ -508,13 +508,13 @@
 
                                         <div>
                                             <label for="feedback-{{ $pendingPred->id }}" class="block text-xs font-semibold mb-1">
-                                                Specialist Feedback &amp; Guidance for Caregiver
+                                                Clinician Interpretation &amp; Care Notes
                                             </label>
                                             <textarea
                                                 id="feedback-{{ $pendingPred->id }}"
                                                 name="clinician_feedback"
                                                 rows="4"
-                                                placeholder="Add supportive clinical notes or adjustments for the caregiver..."
+                                                placeholder="Add clear clinical interpretation and care notes for the caregiver..."
                                                 class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--ink-soft)] focus:outline-none resize-y"
                                             >{{ old('clinician_feedback', $pendingPred->clinician_feedback) }}</textarea>
                                         </div>
@@ -530,7 +530,7 @@
 
                                             <button type="submit" class="inline-flex items-center gap-1.5 bg-[var(--ink)] text-white text-xs font-semibold px-3.5 py-2 rounded-lg hover:opacity-90 transition">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
-                                                Approve Summary &amp; Send Feedback to Caregiver
+                                                Save Clinical Interpretation &amp; Care Notes
                                             </button>
                                         </div>
                                     </form>
@@ -595,7 +595,7 @@
                                                 @endif
                                             </div>
                                             <p class="text-xs text-[var(--ink-soft)] mt-1">
-                                                Comm: {{ $obs->communication_score }}/10 · Social: {{ $obs->social_interaction_score }}/10 · Engagement: {{ $obs->engagement_level }}/10 · Success: {{ number_format((float) $obs->success_rate, 0) }}%
+                                                Comm: {{ $obs->communication_score }}/5 · Social: {{ $obs->social_interaction_score }}/5 · Focus: {{ $obs->engagement_level }}/5 · Success: {{ number_format((float) $obs->success_rate, 0) }}%
                                             </p>
                                             @if ($obs->notes)
                                                 <p class="text-xs text-[var(--ink-soft)] italic mt-1 line-clamp-1">

@@ -241,8 +241,10 @@ class PredictionController extends Controller
             'clinician_feedback' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $isValidated = $request->boolean('validated_by_clinician');
+
         $prediction->update([
-            'validated_by_clinician' => $request->boolean('validated_by_clinician'),
+            'validated_by_clinician' => $isValidated,
             'clinician_feedback' => $validated['clinician_feedback'] ?? null,
         ]);
 
@@ -253,14 +255,16 @@ class PredictionController extends Controller
             ]);
         }
 
+        $statusMessage = 'Clinician interpretation and care notes saved successfully.';
+
         $redirectTo = $request->input('redirect_to');
         if (is_string($redirectTo) && str_starts_with($redirectTo, '/')) {
             return redirect($redirectTo)
-                ->with('success', 'Clinical validation and specialist feedback saved successfully.');
+                ->with('success', $statusMessage);
         }
 
         return redirect()
             ->route('clinician.dashboard')
-            ->with('success', 'Clinical validation and specialist feedback saved successfully.');
+            ->with('success', $statusMessage);
     }
 }

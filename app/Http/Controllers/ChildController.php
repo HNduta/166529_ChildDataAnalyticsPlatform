@@ -142,22 +142,22 @@ class ChildController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
-            $recordsQuery->where(function ($q) use ($search) {
-                $q->where('notes', 'like', '%' . $search . '%')
-                  ->orWhere('observation_date', 'like', '%' . $search . '%')
-                  ->orWhere('success_rate', 'like', '%' . $search . '%');
+            $searchLike = '%' . mb_strtolower(trim((string) $request->input('search'))) . '%';
+            $recordsQuery->where(function ($q) use ($searchLike) {
+                $q->whereRaw('LOWER(COALESCE(notes, \'\')) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(CAST(observation_date AS TEXT)) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(CAST(success_rate AS TEXT)) LIKE ?', [$searchLike]);
             });
         }
 
         $records = $recordsQuery->paginate(10)->withQueryString();
         $recentRecordsQuery = $child->behaviouralRecords()->latest('observation_date')->latest('id');
         if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
-            $recentRecordsQuery->where(function ($q) use ($search) {
-                $q->where('notes', 'like', '%' . $search . '%')
-                  ->orWhere('observation_date', 'like', '%' . $search . '%')
-                  ->orWhere('success_rate', 'like', '%' . $search . '%');
+            $searchLike = '%' . mb_strtolower(trim((string) $request->input('search'))) . '%';
+            $recentRecordsQuery->where(function ($q) use ($searchLike) {
+                $q->whereRaw('LOWER(COALESCE(notes, \'\')) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(CAST(observation_date AS TEXT)) LIKE ?', [$searchLike])
+                  ->orWhereRaw('LOWER(CAST(success_rate AS TEXT)) LIKE ?', [$searchLike]);
             });
         }
         $recentRecords = $recentRecordsQuery->take(5)->get();
@@ -243,13 +243,35 @@ class ChildController extends Controller
             $latestPredForRecs->syncSupportRecommendations($latestInputs);
         }
 
-        $recommendations = $child->recommendations()
+        $allNonArchived = $child->recommendations()
             ->with('prediction')
+            ->where('status', '!=', 'archived')
             ->latest('date_generated')
+            ->latest('id')
             ->get();
 
-        $activeCount = $recommendations->whereIn('status', ['active', 'urgent', 'new'])->count();
-        $implementedCount = $recommendations->where('status', 'implemented')->count();
+        // Keep the screen focused: at most 2 non-repetitive top-priority active items at a time
+        $priorityActive = $allNonArchived
+            ->whereIn('status', ['active', 'urgent', 'new'])
+            ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->values();
+
+        $implementedRecs = $allNonArchived
+            ->where('status', 'implemented')
+            ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->values();
+
+        // Show at most 2 recommendations at a time (prioritizing active concerns first, then completed)
+        $recommendations = $priorityActive
+            ->concat($implementedRecs)
+            ->unique('id')
+            ->take(2)
+            ->values();
+
+        $activeCount = $priorityActive->count();
+        $implementedCount = $allNonArchived->where('status', 'implemented')->count();
 
         $allChildRecords = $child->behaviouralRecords();
         $childTotalRecords = (clone $allChildRecords)->count();

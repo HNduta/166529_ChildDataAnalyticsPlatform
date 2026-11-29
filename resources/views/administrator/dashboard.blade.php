@@ -677,7 +677,12 @@
                                                     @foreach ($childItem->clinicians as $assignedClinician)
                                                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                                                             <span>{{ $assignedClinician->name }}</span>
-                                                            <form method="POST" action="{{ route('administrator.children.unassign-clinician', [$childItem, $assignedClinician]) }}" class="inline">
+                                                            <form
+                                                                method="POST"
+                                                                action="{{ route('administrator.children.unassign-clinician', [$childItem, $assignedClinician]) }}"
+                                                                onsubmit="return confirm('Remove {{ addslashes($assignedClinician->name) }} from {{ addslashes($childItem->first_name) }}\'s clinical care team?');"
+                                                                class="inline"
+                                                            >
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" title="Remove {{ $assignedClinician->name }}" class="text-emerald-700 hover:text-red-600 font-bold leading-none">

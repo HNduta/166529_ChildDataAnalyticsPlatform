@@ -280,7 +280,11 @@
                         </div>
 
                         @if ($hasCompleteAssessment)
-                            <form method="POST" action="{{ route('behavioural-records.predict', $latestObservation) }}">
+                            <form
+                                method="POST"
+                                action="{{ route('behavioural-records.predict', $latestObservation) }}"
+                                onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn) { btn.disabled = true; btn.classList.add('opacity-70', 'cursor-not-allowed'); btn.querySelector('.btn-label').textContent = 'Generating...'; }"
+                            >
                                 @csrf
                                 <input type="hidden" name="redirect_to" value="/clinician/children/{{ $child->id }}">
                                 <button
@@ -288,7 +292,7 @@
                                     class="inline-flex items-center gap-2 bg-[var(--ink)] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg hover:opacity-90 transition"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    Calculate Clinical Progress Status
+                                    <span class="btn-label">Calculate Clinical Progress Status</span>
                                 </button>
                             </form>
                         @endif
@@ -313,7 +317,7 @@
                 <div class="bg-white border border-[var(--line)] rounded-2xl p-5 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <p class="eyebrow uppercase">Overall Domain Summary</p>
-                        <span class="text-[10px] font-semibold text-[var(--ink-soft)]">0–10 Scale</span>
+                        <span class="text-[10px] font-semibold text-[var(--ink-soft)]">0 to 10 Scale</span>
                     </div>
 
                     {{-- Communication (Higher = Higher Ability) --}}
@@ -393,9 +397,9 @@
                     </div>
                     @if ($latestPrediction)
                         <p class="text-xs text-[var(--ink-soft)] mt-2">
-                            {{ $latestPrediction->validated_by_clinician ? '✓ Verified by Clinician' : '⏳ Pending Clinician Verification' }}
+                            {{ $latestPrediction->validated_by_clinician ? '✓ Clinician Notes Added' : 'Model Output Ready · Add Care Notes' }}
                             @if ($latestPrediction->confidence_score !== null)
-                                · Calculated Progress Score: {{ number_format((float) $latestPrediction->confidence_score * 100, 1) }}%
+                                · Uncalibrated Model Score: {{ number_format((float) $latestPrediction->confidence_score * 100, 1) }}%
                             @endif
                         </p>
                     @else
@@ -406,17 +410,17 @@
                 </div>
             </section>
 
-            {{-- ===================== AI-ASSISTED PROGRESS SUMMARY & CLINICAL FEEDBACK PANEL ===================== --}}
+            {{-- ===================== ML PROGRESS INDICATOR & CLINICIAN INTERPRETATION NOTES ===================== --}}
             @if ($latestPrediction)
                 <section class="bg-white border border-[var(--line)] rounded-2xl p-5 sm:p-6">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                         <div class="lg:col-span-5 space-y-2.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="eyebrow uppercase">
-                                    {{ $latestPrediction->validated_by_clinician ? 'AI-Assisted Progress Summary (Verified)' : 'AI-Assisted Progress Summary (Pending Verification)' }}
+                                    Model Progress Indicator &amp; Clinical Interpretation
                                 </span>
-                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full {{ $latestPrediction->validated_by_clinician ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
-                                    {{ $latestPrediction->validated_by_clinician ? 'Approved by Clinician' : 'Pending Verification' }}
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full {{ $latestPrediction->validated_by_clinician ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[var(--canvas)] text-[var(--ink)] border border-[var(--line)]' }}">
+                                    {{ $latestPrediction->validated_by_clinician ? 'Care Notes Saved' : 'Ready for Care Notes' }}
                                 </span>
                             </div>
                             <h2 class="text-lg font-bold tracking-tight">
@@ -425,6 +429,10 @@
                             <p class="text-xs text-[var(--ink-soft)] leading-relaxed">
                                 {{ $latestPrediction->clinicalProgressSummaryDescription() }}
                             </p>
+                            <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-soft)]">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                                <span>Exploratory ML indicator: for clinician-guided decision support, not a medical diagnosis.</span>
+                            </div>
                         </div>
 
                         <form method="POST" action="{{ route('clinician.predictions.validate', $latestPrediction) }}" class="lg:col-span-7 space-y-3 bg-[var(--canvas)]/60 border border-[var(--line)] rounded-xl p-4 sm:p-5">
@@ -436,9 +444,9 @@
                             <div>
                                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                     <label for="child-clinician-feedback" class="block text-xs font-bold text-[var(--ink)]">
-                                        Specialist Feedback &amp; Guidance for Caregiver
+                                        Clinician Interpretation &amp; Care Notes
                                     </label>
-                                    <span class="text-[11px] text-[var(--ink-soft)]">Quick Clinical Note Templates:</span>
+                                    <span class="text-[11px] text-[var(--ink-soft)]">Quick Care Note Templates:</span>
                                 </div>
 
                                 {{-- Quick Clinical Template Buttons --}}
@@ -452,7 +460,7 @@
                                     </button>
                                     <button
                                         type="button"
-                                        onclick="insertClinicalFeedbackTemplate('Please log 2–3 home observation sessions this week focusing on transition routines so we can review progress at our next clinic appointment.')"
+                                        onclick="insertClinicalFeedbackTemplate('Please log 2 to 3 home observation sessions this week focusing on transition routines so we can review progress at our next clinic appointment.')"
                                         class="text-[11px] font-semibold bg-white border border-[var(--line)] hover:border-[var(--ink)] text-[var(--ink)] px-2.5 py-1 rounded-lg transition"
                                     >
                                         + Request Caregiver Follow-Up
@@ -476,9 +484,12 @@
                             </div>
 
                             <div class="flex justify-end">
-                                <button type="submit" class="inline-flex items-center justify-center gap-1.5 bg-[var(--ink)] text-white text-xs font-semibold px-4 py-2.5 rounded-lg hover:opacity-90 transition">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
-                                    Approve Summary &amp; Send Feedback to Caregiver
+                                <button
+                                    type="submit"
+                                    class="inline-flex items-center justify-center gap-1.5 bg-[var(--ink)] text-white text-xs font-semibold px-4 py-2.5 rounded-lg hover:opacity-90 transition"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                                    Save Clinical Interpretation &amp; Care Notes
                                 </button>
                             </div>
                         </form>
@@ -711,10 +722,10 @@
                             <thead>
                                 <tr class="text-left text-xs text-[var(--ink-soft)] font-semibold border-b border-[var(--line)]">
                                     <th class="py-2.5 px-2">Session Date</th>
-                                    <th class="py-2.5 px-2">Comm (0–10)</th>
-                                    <th class="py-2.5 px-2">Social (0–10)</th>
-                                    <th class="py-2.5 px-2">Engage (0–10)</th>
-                                    <th class="py-2.5 px-2">Repetitive (0–10)</th>
+                                    <th class="py-2.5 px-2">Comm (0 to 10)</th>
+                                    <th class="py-2.5 px-2">Social (0 to 10)</th>
+                                    <th class="py-2.5 px-2">Engage (0 to 10)</th>
+                                    <th class="py-2.5 px-2">Repetitive (0 to 10)</th>
                                     <th class="py-2.5 px-2">Success Rate</th>
                                     <th class="py-2.5 px-2">Caregiver Notes</th>
                                     <th class="py-2.5 px-2 text-right">Clinical Evaluation</th>
@@ -740,7 +751,7 @@
                                         </td>
                                         <td class="py-3 px-2 text-xs font-semibold">{{ number_format((float) $obs->success_rate, 0) }}%</td>
                                         <td class="py-3 px-2 text-xs text-[var(--ink-soft)] max-w-xs">
-                                            {{ $obs->notes ?: '—' }}
+                                            {{ $obs->notes ?: 'No notes' }}
                                         </td>
                                         <td class="py-3 px-2 text-right whitespace-nowrap">
                                             <div class="inline-flex items-center gap-2">

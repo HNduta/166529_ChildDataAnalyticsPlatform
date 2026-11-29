@@ -317,18 +317,22 @@ class BehaviouralAnalyticsDataTest extends TestCase
         ]);
 
         // First page open: automatically generates prediction without button click
+        // and displays the model's exploratory indicator immediately (Smart Middle Ground)
         $firstResponse = $this->actingAs($user)->get(route('children.predictions-analytics', $child));
         $firstResponse->assertStatus(200);
         $firstResponse->assertSee('Developmental Progress Indicator');
         $firstResponse->assertSee('On-Track');
-        $firstResponse->assertSee('Model Assessment Scores');
+        $firstResponse->assertSee('Uncalibrated Model Score');
         $firstResponse->assertSee('78.0%');
         $firstResponse->assertSee('22.0%');
+        $firstResponse->assertSee('Exploratory ML indicator: for clinician-guided decision support, not a medical diagnosis.');
+        $firstResponse->assertDontSee('Under Clinician Review');
         $firstResponse->assertSee('Prediction History');
+        $firstResponse->assertSee('View Specialist Assessment Inputs');
         $firstResponse->assertDontSee('Run ML Service Prediction');
 
         $this->assertSame(1, $child->predictions()->count());
-        $this->assertGreaterThan(0, $child->recommendations()->count());
+        $this->assertSame(2, $child->recommendations()->where('status', 'active')->count());
         \Illuminate\Support\Facades\Http::assertSentCount(1);
 
         // Second page open (refresh without assessment/observation changes): does NOT call FastAPI again or duplicate prediction
@@ -338,6 +342,17 @@ class BehaviouralAnalyticsDataTest extends TestCase
 
         $this->assertSame(1, $child->predictions()->count());
         \Illuminate\Support\Facades\Http::assertSentCount(1);
+
+        // When clinician saves interpretation & care notes, caregiver sees them cleanly alongside the model indicator
+        $child->predictions()->firstOrFail()->update([
+            'validated_by_clinician' => true,
+            'clinician_feedback' => 'Steady home communication progress; maintain daily visual choice cards.',
+        ]);
+
+        $withNotesResponse = $this->actingAs($user)->get(route('children.predictions-analytics', $child));
+        $withNotesResponse->assertStatus(200);
+        $withNotesResponse->assertSee('Clinician Interpretation &amp; Care Notes', false);
+        $withNotesResponse->assertSee('Steady home communication progress; maintain daily visual choice cards.');
     }
 
     public function test_unavailable_ml_service_displays_friendly_message_and_no_fabricated_prediction(): void
@@ -716,7 +731,7 @@ class BehaviouralAnalyticsDataTest extends TestCase
         $recPage->assertSee('How to practise it', false);
         $recPage->assertSee('What to look out for', false);
         $recPage->assertSee('Helpful reminder:', false);
-        $recPage->assertSee('Supportive Home Guidance — Not a Medical Diagnosis', false);
+        $recPage->assertSee('Supportive Home Guidance: Not a Medical Diagnosis', false);
         $recPage->assertDontSee('#REC-', false);
 
         $firstRec = $child->recommendations()->firstOrFail();
@@ -878,18 +893,81 @@ class BehaviouralAnalyticsDataTest extends TestCase
             'predicted_outcome' => '0',
         ]);
 
-        // Verify AI-Assisted Progress Summary (Pending Verification) & quick template / button wording on show page
+        // Verify Model Progress Indicator & Clinician Interpretation Notes panel (Smart Middle Ground)
         $showAfterPredict = $this->actingAs($assignedClinician)
             ->get(route('clinician.children.show', $child));
         $showAfterPredict->assertStatus(200);
-        $showAfterPredict->assertSee('AI-Assisted Progress Summary (Pending Verification)', false);
+        $showAfterPredict->assertSee('Model Progress Indicator &amp; Clinical Interpretation', false);
+        $showAfterPredict->assertSee('Clinician Interpretation &amp; Care Notes', false);
         $showAfterPredict->assertSee('+ Insert Recommended Home Activity', false);
         $showAfterPredict->assertSee('+ Request Caregiver Follow-Up', false);
-        $showAfterPredict->assertSee('Approve Summary &amp; Send Feedback to Caregiver', false);
-        $showAfterPredict->assertSee('Calculated Progress Score:', false);
+        $showAfterPredict->assertSee('Save Clinical Interpretation &amp; Care Notes', false);
+        $showAfterPredict->assertDontSee('Hold / Do Not Approve', false);
+        $showAfterPredict->assertSee('Uncalibrated Model Score:', false);
+        $showAfterPredict->assertSee('Exploratory ML indicator: for clinician-guided decision support, not a medical diagnosis.', false);
         $showAfterPredict->assertDontSee('exploratory indicator does not mean', false);
 
-        // Verify Specialist Clinical Assessment form renders clinical reference guide, Profile A/B auto-fill, and dropdowns
+        // Clinician saves interpretation & care notes alongside the immediate model output
+        $prediction = $child->predictions()->latest('id')->firstOrFail();
+        $this->actingAs($assignedClinician)
+            ->patch(route('clinician.predictions.validate', $prediction), [
+                'validated_by_clinician' => '1',
+                'clinician_feedback' => 'Continue daily visual prompt routines and review next week.',
+                'redirect_to' => '/clinician/children/' . $child->id,
+            ])
+            ->assertRedirect('/clinician/children/' . $child->id);
+
+        $prediction->refresh();
+        $this->assertTrue($prediction->validated_by_clinician);
+        $this->assertSame('Continue daily visual prompt routines and review next week.', $prediction->clinician_feedback);
+
+        // Verify objective caregiver observation form renders plain-English concrete task & prompt controls
+        $createObsPage = $this->actingAs($caregiver)->get(route('behavioural-records.create'));
+        $createObsPage->assertStatus(200);
+        $createObsPage->assertSee('What Did Your Child Do Today?', false);
+        $createObsPage->assertSee('How Many Prompts Did It Take?', false);
+        $createObsPage->assertSee('Picked a specific ball/toy', false);
+
+        // Submitting objective attempt counts auto-computes success_rate and stores task details cleanly
+        $this->actingAs($caregiver)
+            ->post(route('behavioural-records.store'), [
+                'child_id' => $child->id,
+                'observation_date' => '2026-11-02',
+                'activity_task' => 'Picked the blue ball from 3 toys when asked',
+                'successful_attempts' => 3,
+                'total_attempts' => 5,
+                'success_rate' => 60,
+                'prompts_required' => 2,
+                'prompt_type' => 'Pointing or showing (visual/gesture cue)',
+                'communication_score' => 3,
+                'social_interaction_score' => 4,
+                'engagement_level' => 4,
+                'repetitive_behaviour_score' => 2,
+                'session_duration_minutes' => 15,
+                'notes' => 'Smiled when handing over the ball.',
+            ])
+            ->assertRedirect(route('behavioural-records.index'));
+
+        $latestSavedObs = $child->behaviouralRecords()->latest('id')->firstOrFail();
+        $this->assertEquals(60.0, $latestSavedObs->success_rate);
+        $this->assertSame(2, $latestSavedObs->prompts_required);
+        $this->assertSame(15, $latestSavedObs->session_duration_minutes);
+        $this->assertStringContainsString('Picked the blue ball from 3 toys when asked', (string) $latestSavedObs->notes);
+        $this->assertStringContainsString('Completed: 3 of 5 tries', (string) $latestSavedObs->notes);
+
+        // Verify a second prediction archives older active recommendations so only top 2 priority concerns stay active
+        $secondPred = $latestSavedObs->predictions()->create([
+            'child_id' => $child->id,
+            'model_used' => 'child_intervention_pipeline',
+            'predicted_outcome' => '1',
+            'confidence_score' => 0.65,
+            'date_generated' => now()->addMinute(),
+            'validated_by_clinician' => false,
+        ]);
+        $secondPred->syncSupportRecommendations(['domain' => 'Communication']);
+        $this->assertSame(2, $child->recommendations()->where('status', 'active')->count());
+
+        // Verify Specialist Clinical Assessment form renders clinical reference guide, Profile A/B auto-fill, and model-aligned dropdowns
         $assessPage = $this->actingAs($assignedClinician)
             ->get(route('clinician.assessments.edit', $observation));
         $assessPage->assertStatus(200);
@@ -897,7 +975,24 @@ class BehaviouralAnalyticsDataTest extends TestCase
         $assessPage->assertSee('Profile A (On-Track)', false);
         $assessPage->assertSee('Profile B (Needs Support)', false);
         $assessPage->assertSee('Sex / Gender', false);
+        $assessPage->assertSee('Social Interaction', false);
+        $assessPage->assertSee('Adaptive Skills', false);
+        $assessPage->assertSee('Non-binary', false);
+        $assessPage->assertSee('value="moderate"', false);
         $assessPage->assertSee('14-Domain Assessment Complete', false);
+
+        // Verify cross-database-safe search query on child profile (notes, date, and numeric success_rate)
+        $searchByNote = $this->actingAs($caregiver)->get(route('children.show', ['child' => $child, 'search' => 'picture cards']));
+        $searchByNote->assertStatus(200);
+        $searchByNote->assertSee('Used picture cards during snack time.', false);
+
+        $searchByDate = $this->actingAs($caregiver)->get(route('children.show', ['child' => $child, 'search' => '2026-11-01']));
+        $searchByDate->assertStatus(200);
+        $searchByDate->assertSee('Used picture cards during snack time.', false);
+
+        $searchByScore = $this->actingAs($caregiver)->get(route('children.show', ['child' => $child, 'search' => '72.5']));
+        $searchByScore->assertStatus(200);
+        $searchByScore->assertSee('Used picture cards during snack time.', false);
     }
 
     public function test_administrator_dashboard_live_metrics_service_health_and_caregiver_clinician_assignment(): void

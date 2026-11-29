@@ -60,15 +60,15 @@ class CaregiverDashboardController extends Controller
         $activeRecommendations = Recommendation::query()
             ->with('child')
             ->whereIn('child_id', $childIds)
+            ->whereIn('status', ['active', 'urgent', 'new'])
             ->latest('date_generated')
             ->latest('id')
-            ->take(5)
-            ->get();
+            ->get()
+            ->unique(fn ($rec) => $rec->child_id . ':' . strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->values();
 
-        $activeRecommendationsCount = Recommendation::query()
-            ->whereIn('child_id', $childIds)
-            ->whereIn('status', ['active', 'urgent', 'new'])
-            ->count();
+        $activeRecommendationsCount = $activeRecommendations->count();
 
         $implementedRecommendationsCount = Recommendation::query()
             ->whereIn('child_id', $childIds)

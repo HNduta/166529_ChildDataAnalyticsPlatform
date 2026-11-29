@@ -276,7 +276,7 @@
                     <p class="eyebrow uppercase mb-1">Everyday Home Support Guide</p>
                     <h2 class="text-2xl sm:text-[28px] font-extrabold tracking-tight">Support Recommendations for {{ $child->first_name }}</h2>
                     <p class="text-[13px] text-[var(--ink-soft)] mt-1 max-w-3xl leading-relaxed">
-                        Practical, step-by-step activities you can try during everyday routines at home — tailored to {{ $child->first_name }}'s recorded observations and developmental focus areas. Every child grows at their own pace, and even small moments of connection make a real difference.
+                        To keep home routines simple and stress-free, we show only the <strong>top 2 priority support ideas</strong> for {{ $child->first_name }} at a time; written in plain everyday language.
                     </p>
                 </div>
 
@@ -402,11 +402,16 @@
                             data-text="{{ $searchBlob }}"
                         >
                             <div class="space-y-4">
-                                {{-- Top Badge Row: Area & Practice Status --}}
+                                {{-- Top Badge Row: Priority, Area & Practice Status --}}
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-soft)] text-[var(--accent)]">
-                                        Area: {{ $guide['area'] }}
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--ink)] text-white">
+                                            Priority {{ $loop->iteration }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-soft)] text-[var(--accent)]">
+                                            Area: {{ $guide['area'] }}
+                                        </span>
+                                    </div>
 
                                     <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full {{ $isImplemented ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-[var(--canvas)] border border-[var(--line)] text-[var(--ink)]' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isImplemented ? 'bg-emerald-500' : 'bg-[var(--accent)]' }}"></span>
@@ -505,39 +510,41 @@
                     @endforeach
                 </div>
             @elseif ($childTotalRecords > 0)
-                {{-- Observation-Guided Home Support Cards (when observations exist before a specialist prediction is run) --}}
+                {{-- Top 2 Priority Observation-Guided Home Support Cards (based on lowest-scoring / highest-priority domains) --}}
                 @php
-                    $observationGuides = [
-                        (new \App\Models\Recommendation([
-                            'category' => 'Communication',
-                            'recommendation_text' => "Offer two simple visual or gesture choices during {$child->first_name}'s daily snack and story routines.",
-                            'status' => 'active',
-                        ])),
-                        (new \App\Models\Recommendation([
-                            'category' => 'Social Interaction',
-                            'recommendation_text' => "Spend 10 relaxed minutes in side-by-side play following {$child->first_name}'s favourite toy or interest.",
-                            'status' => 'active',
-                        ])),
-                        (new \App\Models\Recommendation([
-                            'category' => 'Calm Routines & Transitions',
-                            'recommendation_text' => "Give a gentle 5-minute and 2-minute heads-up before switching from playtime to daily routines.",
-                            'status' => 'active',
-                        ])),
-                        (new \App\Models\Recommendation([
-                            'category' => 'Everyday Independence',
-                            'recommendation_text' => "Break one daily self-care routine into 3 simple steps and celebrate when {$child->first_name} finishes the last step.",
-                            'status' => 'active',
-                        ])),
+                    $concernRanking = [
+                        'Communication' => 6.0 - min(5.0, max(1.0, (float) ($avgCommunication ?? 3.0))),
+                        'Social Interaction' => 6.0 - min(5.0, max(1.0, (float) ($avgSocial ?? 3.0))),
+                        'Engagement and Participation' => 6.0 - min(5.0, max(1.0, (float) ($avgEngagement ?? 3.0))),
+                        'Calm Routines & Transitions' => min(5.0, max(1.0, (float) ($avgRepetitive ?? 2.0))),
                     ];
+                    arsort($concernRanking);
+                    $topTwoAreas = array_slice(array_keys($concernRanking), 0, 2);
+
+                    $areaTextMap = [
+                        'Communication' => "Offer two simple visual or gesture choices during {$child->first_name}'s daily snack and story routines.",
+                        'Social Interaction' => "Spend 10 relaxed minutes in side-by-side play following {$child->first_name}'s favourite toy or interest.",
+                        'Engagement and Participation' => "Keep learning activities short (5 to 10 minutes) using {$child->first_name}'s favourite toys, and finish while play is still enjoyable.",
+                        'Calm Routines & Transitions' => "Give a gentle 5-minute and 2-minute heads-up before switching from playtime to daily routines.",
+                    ];
+
+                    $observationGuides = [];
+                    foreach ($topTwoAreas as $priorityArea) {
+                        $observationGuides[] = new \App\Models\Recommendation([
+                            'category' => $priorityArea,
+                            'recommendation_text' => $areaTextMap[$priorityArea],
+                            'status' => 'active',
+                        ]);
+                    }
                 @endphp
 
                 <div class="space-y-4 mb-6">
                     <div class="p-4 rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-soft)] flex items-start gap-3 text-xs">
                         <svg class="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <div>
-                            <p class="font-bold text-[var(--ink)]">Home Activities Based on {{ $child->first_name }}'s Recorded Observations</p>
+                            <p class="font-bold text-[var(--ink)]">Top 2 Priority Activities Based on {{ $child->first_name }}'s Observations</p>
                             <p class="mt-0.5 text-[var(--ink-soft)] leading-relaxed">
-                                These practical home activities are tailored to the {{ $childTotalRecords }} {{ Str::plural('observation', $childTotalRecords) }} you have logged for {{ $child->first_name }}. They offer gentle ideas for everyday routines and do not replace advice from your child's clinician.
+                                Based on the {{ $childTotalRecords }} {{ Str::plural('observation', $childTotalRecords) }} you logged, these are the 2 most helpful areas to focus on at home right now. They offer gentle ideas for everyday routines and do not replace advice from your child's clinician.
                             </p>
                         </div>
                     </div>
@@ -556,9 +563,14 @@
                             >
                                 <div class="space-y-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-soft)] text-[var(--accent)]">
-                                            Area: {{ $guide['area'] }}
-                                        </span>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--ink)] text-white">
+                                                Priority {{ $loop->iteration }}
+                                            </span>
+                                            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-soft)] text-[var(--accent)]">
+                                                Area: {{ $guide['area'] }}
+                                            </span>
+                                        </div>
                                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-[var(--canvas)] border border-[var(--line)] text-[var(--ink)]">
                                             Everyday Home Activity
                                         </span>
@@ -699,7 +711,7 @@
                             </div>
                         </div>
                         <p class="text-[11px] text-[var(--ink-soft)] mt-3 leading-relaxed">
-                            Use a "First–Then" phrase ("First tidy blocks, then snack") and a 2-minute countdown before changing activities.
+                            Use a "First, Then" phrase ("First tidy blocks, then snack") and a 2-minute countdown before changing activities.
                         </p>
                     </div>
 
@@ -745,7 +757,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                     </div>
                     <div>
-                        <h4 class="text-xs font-bold">Supportive Home Guidance — Not a Medical Diagnosis</h4>
+                        <h4 class="text-xs font-bold">Supportive Home Guidance: Not a Medical Diagnosis</h4>
                         <p class="text-[11px] text-[var(--ink-soft)] mt-0.5 max-w-2xl leading-relaxed">
                             These recommendations are practical everyday suggestions to support {{ $child->first_name }} at home. They are not a medical diagnosis or a replacement for a qualified clinician, speech therapist, or occupational therapist. Always discuss developmental questions or concerns with your child's specialist team.
                         </p>

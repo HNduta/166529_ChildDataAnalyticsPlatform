@@ -78,13 +78,13 @@
 
     $activeIndicatorSubtitle = match ($activePredictedClass) {
         '0' => 'Combines Improving and Slow Progress patterns in the developmental support dataset.',
-        '1' => 'At-Risk indicator — combines Plateau and Regression patterns that may benefit from targeted support.',
+        '1' => 'At-Risk indicator: combines Plateau and Regression patterns that may benefit from targeted support.',
         default => 'Automatic indicator will be generated once complete specialist assessment inputs are recorded.',
     };
 
     $activeIndicatorExplanation = match ($activePredictedClass) {
-        '0' => 'Your child\'s recorded sessions and specialist assessment inputs currently align with steady or gradual developmental progress. Importantly, an On-Track indicator is not proof that a child has no developmental difficulties—continued observation and support remain important.',
-        '1' => 'Your child\'s recorded sessions and specialist assessment inputs suggest areas where progress may have plateaued or where additional structured support could help. Importantly, this indicator is not a medical diagnosis—it is an exploratory guide to discuss with your child\'s clinician.',
+        '0' => 'Your child\'s recorded sessions and specialist assessment inputs currently align with steady or gradual developmental progress. Importantly, an On-Track indicator is not proof that a child has no developmental difficulties; continued observation and support remain important.',
+        '1' => 'Your child\'s recorded sessions and specialist assessment inputs suggest areas where progress may have plateaued or where additional structured support could help. Importantly, this indicator is not a medical diagnosis; it is an exploratory guide to discuss with your child\'s clinician.',
         default => 'No developmental progress indicator has been generated yet because specialist clinician assessment inputs are still pending.',
     };
 
@@ -387,7 +387,7 @@
                         <span class="eyebrow uppercase">Prediction Status</span>
                         @if($latestPrediction)
                             <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                {{ $latestPrediction->confidence_score !== null ? number_format($latestPrediction->confidence_score * 100, 1) . '%' : 'Updated' }}
+                                {{ $latestPrediction->confidence_score !== null ? number_format($latestPrediction->confidence_score * 100, 1) . '% (uncalibrated)' : 'Updated' }}
                             </span>
                         @else
                             <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
@@ -399,7 +399,7 @@
                         {{ $latestPrediction ? $latestPrediction->caregiverIndicatorLabel() : 'Pending Assessment' }}
                     </p>
                     <p class="mt-1 text-xs text-[var(--ink-soft)]">
-                        {{ $latestPrediction ? 'Updated ' . ($latestPrediction->date_generated?->format('M d, Y') ?? 'automatically') : 'Awaiting clinician assessment' }}
+                        {{ $latestPrediction ? 'Updated ' . ($latestPrediction->date_generated?->format('M d, Y') ?? 'recently') : 'Awaiting clinician assessment' }}
                     </p>
                 </div>
 
@@ -413,12 +413,12 @@
                             </span>
                         @else
                             <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--ink-soft)] bg-[var(--canvas)] px-2 py-0.5 rounded-full border border-[var(--line)]">
-                                —
+                                N/A
                             </span>
                         @endif
                     </div>
                     <p class="mt-3 text-3xl font-extrabold tracking-tight">
-                        {{ $childAvgDuration !== null ? round($childAvgDuration) . 'm' : '—' }}
+                        {{ $childAvgDuration !== null ? round($childAvgDuration) . 'm' : 'N/A' }}
                     </p>
                     <p class="mt-1 text-xs text-[var(--ink-soft)]">
                         Average observation length
@@ -464,7 +464,7 @@
                     </div>
                     <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--canvas)] border border-[var(--line)] text-xs font-semibold text-[var(--ink-soft)] shrink-0">
                         <span class="w-2 h-2 rounded-full {{ $activePredictedClass !== null ? 'bg-emerald-500' : 'bg-amber-400' }}"></span>
-                        <span>{{ $activePredictedClass !== null ? 'Automatic Indicator Active' : 'Awaiting Complete Assessment' }}</span>
+                        <span>{{ $activePredictedClass !== null ? 'Exploratory Indicator Active' : 'Awaiting Complete Assessment' }}</span>
                     </div>
                 </div>
 
@@ -494,25 +494,33 @@
                                 <p class="mt-2.5 text-xs text-[var(--ink-soft)] leading-relaxed">
                                     {{ $activeIndicatorExplanation }}
                                 </p>
+                                @if(!empty($latestPrediction?->clinician_feedback))
+                                    <div class="mt-3 p-3 rounded-lg bg-white border border-[var(--line)] text-xs">
+                                        <p class="font-bold text-[var(--ink)] mb-0.5">Clinician Interpretation &amp; Care Notes:</p>
+                                        <p class="text-[var(--ink-soft)] leading-relaxed">{{ $latestPrediction->clinician_feedback }}</p>
+                                    </div>
+                                @endif
                             </div>
                             <div class="mt-4 pt-3 border-t border-[var(--line)] flex items-center justify-between text-[11px] text-[var(--ink-soft)]">
                                 <span>5. Last Updated: <strong>{{ $latestPrediction?->date_generated?->format('M d, Y H:i') ?? now()->format('M d, Y H:i') }}</strong></span>
-                                <span>{{ $latestPrediction?->validated_by_clinician ? 'Clinician Validated' : 'Pending Clinician Review' }}</span>
+                                <span class="font-semibold {{ $latestPrediction?->clinician_feedback ? 'text-emerald-700' : 'text-[var(--ink-soft)]' }}">
+                                    {{ $latestPrediction?->clinician_feedback ? 'Clinician Notes Added' : 'Model Output Ready' }}
+                                </span>
                             </div>
                         </div>
 
-                        {{-- Simplified Model Assessment Scores --}}
+                        {{-- Uncalibrated Model Scores --}}
                         <div class="p-5 rounded-xl bg-[var(--canvas)] border border-[var(--line)] flex flex-col justify-between">
                             <div>
-                                <span class="eyebrow uppercase">Model Assessment Scores</span>
+                                <span class="eyebrow uppercase">Uncalibrated Model Score</span>
                                 <p class="text-xs text-[var(--ink-soft)] mt-1">
-                                    Relative alignment with each support pattern based on recorded sessions and assessment inputs:
+                                    How closely {{ $child->first_name }}'s current records match each progress pattern:
                                 </p>
                                 <div class="mt-3.5 space-y-3">
                                     <div>
                                         <div class="flex items-center justify-between text-xs font-semibold mb-1">
                                             <span>On-Track Alignment Score</span>
-                                            <span>{{ $class0Score !== null ? number_format($class0Score * 100, 1) . '%' : '—' }}</span>
+                                            <span>{{ $class0Score !== null ? number_format($class0Score * 100, 1) . '%' : 'N/A' }}</span>
                                         </div>
                                         <div class="w-full h-2 bg-[var(--line)] rounded-full overflow-hidden">
                                             <div class="h-full bg-[var(--ink)] rounded-full" style="width: {{ $class0Score !== null ? round($class0Score * 100) : 0 }}%;"></div>
@@ -521,7 +529,7 @@
                                     <div>
                                         <div class="flex items-center justify-between text-xs font-semibold mb-1">
                                             <span>Additional Support Alignment Score</span>
-                                            <span>{{ $class1Score !== null ? number_format($class1Score * 100, 1) . '%' : '—' }}</span>
+                                            <span>{{ $class1Score !== null ? number_format($class1Score * 100, 1) . '%' : 'N/A' }}</span>
                                         </div>
                                         <div class="w-full h-2 bg-[var(--line)] rounded-full overflow-hidden">
                                             <div class="h-full bg-[var(--accent)] rounded-full" style="width: {{ $class1Score !== null ? round($class1Score * 100) : 0 }}%;"></div>
@@ -530,7 +538,7 @@
                                 </div>
                             </div>
                             <p class="mt-4 pt-3 border-t border-[var(--line)] text-[11px] text-[var(--ink-soft)] leading-relaxed">
-                                <strong>How to read these scores:</strong> These are uncalibrated model scores, not confirmed clinical probabilities or a percentage guarantee of developmental success.
+                                <strong>How to read these scores:</strong> These are uncalibrated model scores, not confirmed clinical probabilities or a percentage guarantee of developmental progress.
                             </p>
                         </div>
 
@@ -539,16 +547,16 @@
                             <div>
                                 <span class="eyebrow uppercase text-[var(--accent)]">6. Should You Discuss This with a Clinician?</span>
                                 <p class="mt-2 text-xs font-semibold leading-relaxed text-[var(--ink)]">
-                                    Yes. Share this progress indicator with {{ $child->first_name }}'s clinician during regular reviews so they can interpret it alongside in-person developmental assessments.
+                                    Exploratory ML indicator: for clinician-guided decision support, not a medical diagnosis.
                                 </p>
                                 <ul class="mt-2.5 space-y-1.5 text-xs text-[var(--ink-soft)]">
-                                    <li>&bull; <strong>On-Track</strong> does not mean a child has no developmental difficulties.</li>
-                                    <li>&bull; <strong>May Need Additional Support</strong> is an exploratory prompt, not a medical diagnosis.</li>
+                                    <li>&bull; <strong>On-Track</strong> means recent records show steady progress, not that your child needs no support.</li>
+                                    <li>&bull; <strong>May Need Additional Support</strong> is a helpful prompt to talk with {{ $child->first_name }}'s clinician about extra routines.</li>
                                 </ul>
                             </div>
                             <div class="mt-4 pt-3 border-t border-[var(--accent-soft)] flex items-center justify-between text-[11px] font-semibold text-[var(--accent)]">
                                 <span>Exploratory Decision Support</span>
-                                <span>Practitioner Interpretation Required</span>
+                                <span>Not a Medical Diagnosis</span>
                             </div>
                         </div>
                     </div>
@@ -559,7 +567,7 @@
                         </div>
                         <p class="text-sm font-bold">Developmental Progress Indicator Pending Clinician Assessment</p>
                         <p class="text-xs text-[var(--ink-soft)] mt-1.5 max-w-xl mx-auto leading-relaxed">
-                            Complete specialist assessment inputs and at least two behavioural observation sessions are needed to generate an accurate progress indicator for {{ $child->first_name }}. No indicator is shown until verified data is recorded—once your clinician completes the assessment, the result will appear here automatically.
+                            Specialist assessment inputs and at least two home observation sessions are needed to generate a progress indicator for {{ $child->first_name }}. Once your clinician saves the assessment, the exploratory indicator will appear here automatically.
                         </p>
                     </div>
                 @endif
@@ -570,7 +578,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                             <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--ink-soft)]">Prediction History &amp; Update Timeline ({{ $predictions->count() }})</h4>
                             <span class="text-[11px] text-[var(--ink-soft)]">
-                                Latest behavioral observation: {{ $latestObservation?->observation_date?->format('M d, Y') ?? 'None recorded' }}
+                                Latest home observation: {{ $latestObservation?->observation_date?->format('M d, Y') ?? 'None recorded' }}
                             </span>
                         </div>
                         <div class="overflow-x-auto border border-[var(--line)] rounded-xl">
@@ -579,27 +587,29 @@
                                     <tr class="border-b border-[var(--line)] text-left font-semibold uppercase text-[var(--ink-soft)]">
                                         <th class="py-2.5 px-4">Date Updated</th>
                                         <th class="py-2.5 px-3">Developmental Progress Indicator</th>
-                                        <th class="py-2.5 px-3">Model Assessment Score</th>
+                                        <th class="py-2.5 px-3">Uncalibrated Model Score</th>
                                         <th class="py-2.5 px-3">Linked Observation</th>
-                                        <th class="py-2.5 px-4 text-right">Clinician Review</th>
+                                        <th class="py-2.5 px-4 text-right">Clinician Notes</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[var(--line)] bg-white">
                                     @foreach($predictions as $predItem)
                                         <tr class="analytics-searchable hover:bg-[var(--canvas)] transition">
-                                            <td class="py-2.5 px-4 font-medium">{{ $predItem->date_generated?->format('M d, Y H:i') ?? '—' }}</td>
+                                            <td class="py-2.5 px-4 font-medium">{{ $predItem->date_generated?->format('M d, Y H:i') ?? 'N/A' }}</td>
                                             <td class="py-2.5 px-3 font-bold text-[var(--ink)]">
                                                 {{ $predItem->caregiverIndicatorLabel() }}
                                             </td>
-                                            <td class="py-2.5 px-3">{{ $predItem->confidence_score !== null ? number_format($predItem->confidence_score * 100, 1) . '% (uncalibrated)' : 'Uncalibrated' }}</td>
+                                            <td class="py-2.5 px-3">
+                                                {{ $predItem->confidence_score !== null ? number_format($predItem->confidence_score * 100, 1) . '% (uncalibrated)' : 'Uncalibrated' }}
+                                            </td>
                                             <td class="py-2.5 px-3 text-[var(--ink-soft)]">
                                                 {{ $predItem->observation?->observation_date?->format('M d, Y') ?? 'Observation #' . $predItem->observation_id }}
                                             </td>
                                             <td class="py-2.5 px-4 text-right">
-                                                @if($predItem->validated_by_clinician)
-                                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-300 text-teal-800 uppercase">Validated</span>
+                                                @if($predItem->validated_by_clinician || !empty($predItem->clinician_feedback))
+                                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-300 text-teal-800 uppercase">Notes Added</span>
                                                 @else
-                                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 uppercase">Pending Review</span>
+                                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--canvas)] border border-[var(--line)] text-[var(--ink-soft)] uppercase">Model Output</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -674,7 +684,7 @@
                         </div>
                         <div>
                             <p class="eyebrow uppercase">3. Which Areas May Need Additional Support?</p>
-                            <h3 class="text-base font-bold tracking-tight">Focus Areas for Extra Scaffolding</h3>
+                            <h3 class="text-base font-bold tracking-tight">Areas Where Extra Practice Helps</h3>
                         </div>
                     </div>
 
@@ -682,67 +692,73 @@
                         <ul class="space-y-2.5 text-xs text-[var(--ink-soft)] mt-3">
                             @if(!empty($assessmentInputs['primary_domain']) || !empty($assessmentInputs['domain']))
                                 <li class="p-3 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-                                    <span class="font-bold text-[var(--ink)]">Clinician Focus Domain ({{ ucfirst($assessmentInputs['primary_domain'] ?? $assessmentInputs['domain']) }}):</span>
-                                    Identified in the latest assessment as a priority developmental area for structured activities and routine support.
+                                    <span class="font-bold text-[var(--ink)]">Clinician Focus Area ({{ ucfirst($assessmentInputs['primary_domain'] ?? $assessmentInputs['domain']) }}):</span>
+                                    Selected in the latest specialist assessment as a main area for home practice and routine support.
                                 </li>
                             @endif
-                            @if($avgCommunication !== null && $avgCommunication < 6)
+                            @if($avgCommunication !== null && $avgCommunication <= 3.5)
                                 <li class="p-3 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-                                    <span class="font-bold text-[var(--ink)]">Expressive &amp; Receptive Communication ({{ number_format($avgCommunication, 1) }}/10):</span>
-                                    May benefit from visual cards, gesture pairing, and step-by-step verbal prompts.
+                                    <span class="font-bold text-[var(--ink)]">Everyday Communication ({{ number_format($avgCommunication, 1) }}/5):</span>
+                                    Simple picture choices, pointing, and waiting a few seconds for a response can help build confidence.
                                 </li>
                             @endif
-                            @if($avgSocial !== null && $avgSocial < 6)
+                            @if($avgSocial !== null && $avgSocial <= 3.5)
                                 <li class="p-3 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-                                    <span class="font-bold text-[var(--ink)]">Social Reciprocity ({{ number_format($avgSocial, 1) }}/10):</span>
-                                    May benefit from short, guided turn-taking games in calm environments.
+                                    <span class="font-bold text-[var(--ink)]">Sharing &amp; Playing Together ({{ number_format($avgSocial, 1) }}/5):</span>
+                                    Short, relaxed turn-taking games (like rolling a ball back and forth) in a calm room can help.
                                 </li>
                             @endif
-                            @if($avgRepetitive !== null && $avgRepetitive > 3.5)
+                            @if($avgRepetitive !== null && $avgRepetitive >= 3.5)
                                 <li class="p-3 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-                                    <span class="font-bold text-[var(--ink)]">Sensory &amp; Transition Pacing ({{ number_format($avgRepetitive, 1) }}/10):</span>
-                                    Scheduled sensory breaks and visual countdown timers can help ease routine transitions.
+                                    <span class="font-bold text-[var(--ink)]">Calm Routines &amp; Transitions ({{ number_format($avgRepetitive, 1) }}/5):</span>
+                                    Short calming breaks and gentle 2-minute warnings before switching activities can make transitions easier.
                                 </li>
                             @endif
-                            @if(empty($assessmentInputs['primary_domain']) && empty($assessmentInputs['domain']) && ($avgCommunication === null || $avgCommunication >= 6) && ($avgSocial === null || $avgSocial >= 6) && ($avgRepetitive === null || $avgRepetitive <= 3.5))
+                            @if(empty($assessmentInputs['primary_domain']) && empty($assessmentInputs['domain']) && ($avgCommunication === null || $avgCommunication > 3.5) && ($avgSocial === null || $avgSocial > 3.5) && ($avgRepetitive === null || $avgRepetitive < 3.5))
                                 <li class="p-3 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
-                                    <span class="font-bold text-[var(--ink)]">Skill Generalization Across Settings:</span>
-                                    Continue practising communication and social routines across home and community environments with your clinician's guidance.
+                                    <span class="font-bold text-[var(--ink)]">Practising Skills in Everyday Places:</span>
+                                    Keep using your child's communication and play routines across home and family settings with your clinician's guidance.
                                 </li>
                             @endif
                         </ul>
                     @else
                         <p class="text-xs text-[var(--ink-soft)] mt-2 leading-relaxed">
-                            Focus areas will appear here automatically once behavioural observations or clinician assessments are recorded for {{ $child->first_name }}.
+                            Focus areas will appear here automatically once home observations or clinician assessments are recorded for {{ $child->first_name }}.
                         </p>
                     @endif
                 </div>
             </div>
 
 
-            {{-- ===================== QUESTION 4: WHAT ACTIVITIES OR RECOMMENDATIONS ARE AVAILABLE? ===================== --}}
+            {{-- ===================== QUESTION 4: TOP 2 PRIORITY RECOMMENDATIONS ===================== --}}
+            @php
+                $topTwoAnalyticsRecs = $recommendations
+                    ->where('status', '!=', 'archived')
+                    ->unique(fn ($item) => strtolower(trim((string) $item->category)))
+                    ->take(2);
+            @endphp
             <div class="bg-white border border-[var(--line)] rounded-2xl p-5 sm:p-6 mb-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                     <div>
-                        <p class="eyebrow uppercase mb-1">4. What Activities or Recommendations Are Available?</p>
-                        <h3 class="text-lg font-bold tracking-tight">Suggested Support Activities &amp; Recommendations</h3>
+                        <p class="eyebrow uppercase mb-1">4. Top 2 Priority Home Support Ideas</p>
+                        <h3 class="text-lg font-bold tracking-tight">Focused Everyday Recommendations</h3>
                         <p class="text-xs text-[var(--ink-soft)] mt-0.5">
-                            Practical, non-diagnostic activity suggestions linked to {{ $child->first_name }}'s recorded observations and progress indicator. Please discuss these suggestions with your child's clinician.
+                            To keep home routines simple and manageable, we highlight only the top 2 priority areas for {{ $child->first_name }} at a time.
                         </p>
                     </div>
                     <a href="{{ route('children.recommendations', $child) }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)] bg-[var(--canvas)] border border-[var(--line)] px-3.5 py-2 rounded-lg hover:border-[var(--ink)] transition shrink-0">
-                        View Full Recommendations Page &rarr;
+                        View Full Support Guide &rarr;
                     </a>
                 </div>
 
-                @if($recommendations->isNotEmpty())
+                @if($topTwoAnalyticsRecs->isNotEmpty())
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        @foreach($recommendations->take(4) as $recItem)
+                        @foreach($topTwoAnalyticsRecs as $recItem)
                             <div class="analytics-searchable p-4 rounded-xl bg-[var(--canvas)] border border-[var(--line)] flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-2">
                                         <span class="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-soft)] text-[var(--accent)]">
-                                            Developmental Area: {{ $recItem->category }}
+                                            Priority {{ $loop->iteration }} · {{ $recItem->category }}
                                         </span>
                                         <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-white border border-[var(--line)] text-[var(--ink)]">
                                             {{ ucfirst($recItem->status ?? 'Active') }}
@@ -753,7 +769,7 @@
                                     </p>
                                 </div>
                                 <div class="mt-3 pt-2.5 border-t border-[var(--line)] flex items-center justify-between text-[11px] text-[var(--ink-soft)]">
-                                    <span>Generated {{ $recItem->date_generated?->format('M d, Y') ?? 'Recently' }}</span>
+                                    <span>Updated {{ $recItem->date_generated?->format('M d, Y') ?? 'Recently' }}</span>
                                     <span>Discuss with your clinician</span>
                                 </div>
                             </div>
@@ -953,7 +969,7 @@
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--canvas)] border border-[var(--line)] text-xs">
                                         <span class="w-2 h-2 rounded-full bg-[var(--ink)]"></span>
                                         <span class="font-bold">{{ $tRec->observation_date?->format('M d, Y') ?? 'Session ' . ($idx + 1) }}</span>
-                                        <span class="text-[var(--ink-soft)]">| {{ number_format($tRec->success_rate ?? 0, 0) }}% success ({{ $tRec->session_duration_minutes ?? '—' }}m)</span>
+                                        <span class="text-[var(--ink-soft)]">| {{ number_format($tRec->success_rate ?? 0, 0) }}% success ({{ $tRec->session_duration_minutes ?? 'N/A' }}m)</span>
                                     </span>
                                 @endforeach
                             </div>
@@ -1150,22 +1166,34 @@
             </div>
 
 
-            {{-- ===================== FEATURE CONTRIBUTION ===================== --}}
-            <div class="bg-white border border-[var(--line)] rounded-2xl p-5 sm:p-6 mb-6">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            {{-- ===================== FEATURE CONTRIBUTION (COLLAPSIBLE TECHNICAL DETAILS) ===================== --}}
+            <details class="group bg-white border border-[var(--line)] rounded-2xl p-5 sm:p-6 mb-6">
+                <summary class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 cursor-pointer list-none select-none">
                     <div>
-                        <h3 class="text-lg font-bold tracking-tight">
-                            Feature Contribution
-                        </h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-lg font-bold tracking-tight">
+                                View Specialist Assessment Inputs
+                            </h3>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--canvas)] border border-[var(--line)] text-[var(--ink-soft)]">
+                                Feature Contribution · 14 Model Inputs
+                            </span>
+                        </div>
                         <p class="text-xs text-[var(--ink-soft)] mt-0.5">
-                            Breakdown of the 14 features used in the platform's ML pipeline (<span class="font-mono text-[var(--ink)]">child_intervention_pipeline.joblib</span>), showing {{ $child->first_name }}'s recorded values and relative model influence weights.
+                            Optional clinical breakdown of the 14 features used by <span class="font-mono text-[var(--ink)]">child_intervention_pipeline.joblib</span> (click to expand or collapse).
                         </p>
                     </div>
 
-                    <span class="text-[11px] font-semibold tracking-wide border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink)] px-3 py-1 rounded-full shrink-0">
-                        child_intervention_pipeline
-                    </span>
-                </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="text-[11px] font-semibold tracking-wide border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink)] px-3 py-1 rounded-full">
+                            child_intervention_pipeline
+                        </span>
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-[var(--ink)] transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </span>
+                    </div>
+                </summary>
+
+                <div class="mt-5 pt-5 border-t border-[var(--line)]">
 
                 {{-- 14 Model Features List --}}
                 @php
@@ -1370,7 +1398,8 @@
                         </div>
                     @endforeach
                 </div>
-            </div>
+                </div>
+            </details>
 
 
             {{-- ===================== RECENT CLINICAL VALIDATIONS TABLE ===================== --}}
@@ -1419,7 +1448,7 @@
                                             {{ $child->first_name }}
                                         </td>
                                         <td class="py-3.5 px-3 text-xs text-[var(--ink-soft)] whitespace-nowrap">
-                                            {{ $val->date_generated?->format('Y-m-d') ?? '—' }}
+                                            {{ $val->date_generated?->format('Y-m-d') ?? 'N/A' }}
                                         </td>
                                         <td class="py-3.5 px-3 text-xs font-medium whitespace-nowrap">
                                             {{ $val->caregiverIndicatorLabel() }}
