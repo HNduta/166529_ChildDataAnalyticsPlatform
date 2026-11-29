@@ -333,9 +333,9 @@
                     @foreach($therapyGoals as $goal)
                         @php
                             $goalStatus = strtolower($goal->status ?? 'active');
-                            $progressPct = is_numeric($goal->baseline_level) && is_numeric($goal->target_level) && $goal->target_level > 0
-                                ? min(100, round(($goal->baseline_level / $goal->target_level) * 100))
-                                : ($goalStatus === 'completed' ? 100 : 50);
+                            $progressPct = $goal->progressPercentage();
+                            $achievedMsCount = $goal->milestones->where('achieved_flag', true)->count();
+                            $totalMsCount = $goal->milestones->count();
                         @endphp
                         <div
                             class="goal-card bg-white border border-[var(--line)] rounded-2xl p-5 flex flex-col justify-between"
@@ -349,16 +349,30 @@
                                         {{ $goal->goal_domain }}
                                     </span>
                                     <span class="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full uppercase {{ $goalStatus === 'completed' ? 'border border-emerald-300 bg-emerald-50 text-emerald-800' : 'border border-[var(--accent-soft)] bg-[var(--accent-tint)] text-[var(--accent)]' }}">
-                                        {{ ucfirst($goal->status ?? 'Active') }}
+                                        {{ str_replace('_', ' ', ucfirst($goal->status ?? 'Active')) }}
                                     </span>
                                 </div>
 
                                 <h3 class="text-sm font-bold leading-snug">{{ $goal->goal_description }}</h3>
 
+                                {{-- Objective Starting Point & Goal Target --}}
+                                @if(!empty($goal->baseline_level) || !empty($goal->target_level))
+                                    <div class="mt-3 rounded-lg bg-[var(--canvas)] border border-[var(--line)] px-3 py-2 text-[11.5px] space-y-0.5">
+                                        <p class="text-[var(--ink-soft)]">
+                                            Starting point: <strong class="text-[var(--ink)]">{{ $goal->baseline_level }}</strong>
+                                        </p>
+                                        <p class="text-[var(--ink-soft)]">
+                                            Goal target: <strong class="text-[var(--ink)]">{{ $goal->target_level }}</strong>
+                                        </p>
+                                    </div>
+                                @endif
+
                                 {{-- Progress Bar --}}
-                                <div class="mt-4">
+                                <div class="mt-3.5">
                                     <div class="flex justify-between text-[11px] font-semibold mb-1.5">
-                                        <span class="text-[var(--ink-soft)]">Progress</span>
+                                        <span class="text-[var(--ink-soft)]">
+                                            {{ $totalMsCount > 0 ? "{$achievedMsCount} of {$totalMsCount} steps achieved" : 'Progress' }}
+                                        </span>
                                         <span class="text-[var(--ink)]">{{ $progressPct }}%</span>
                                     </div>
                                     <div class="h-2 w-full rounded-full bg-[var(--canvas)] border border-[var(--line)] overflow-hidden">

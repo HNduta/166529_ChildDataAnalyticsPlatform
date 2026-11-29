@@ -509,14 +509,29 @@
                     </div>
                 </div>
 
-                {{-- Create New Therapy Goal Form --}}
+                {{-- Create New Therapy Goal Form (Domain-Specific & Objective) --}}
                 <div class="bg-[var(--canvas)]/70 border border-[var(--line)] rounded-2xl p-5">
-                    <h3 class="text-sm font-bold mb-3">Create New Therapy Goal for {{ $child->first_name }}</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold">Create New Therapy Goal for {{ $child->first_name }}</h3>
+                            <p class="text-[11.5px] text-[var(--ink-soft)] mt-0.5">
+                                Choose a clinical domain to record concrete, observable baselines and targets (such as turns, tries, steps, or minutes) instead of guessing percentages.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="fillDomainGoalExample()"
+                            class="text-[11px] font-semibold bg-white border border-[var(--line)] hover:border-[var(--ink)] text-[var(--ink)] px-3 py-1.5 rounded-lg transition"
+                        >
+                            + Fill Domain Example
+                        </button>
+                    </div>
+
                     <form method="POST" action="{{ route('clinician.goals.store', $child) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
                         @csrf
                         <div class="lg:col-span-2">
                             <label for="goal_domain" class="block text-xs font-semibold mb-1">Clinical Domain</label>
-                            <select id="goal_domain" name="goal_domain" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink)]">
+                            <select id="goal_domain" name="goal_domain" onchange="updateGoalDomainGuidance()" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink)]">
                                 <option value="Communication" {{ old('goal_domain') === 'Communication' ? 'selected' : '' }}>Communication</option>
                                 <option value="Social Interaction" {{ old('goal_domain') === 'Social Interaction' ? 'selected' : '' }}>Social Interaction</option>
                                 <option value="Adaptive & Daily Living" {{ old('goal_domain') === 'Adaptive & Daily Living' ? 'selected' : '' }}>Adaptive &amp; Daily Living</option>
@@ -526,13 +541,13 @@
                         </div>
 
                         <div>
-                            <label for="baseline_level" class="block text-xs font-semibold mb-1">Current Level (%)</label>
-                            <input type="text" id="baseline_level" name="baseline_level" value="{{ old('baseline_level', '35') }}" placeholder="e.g. 35" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)]">
+                            <label for="baseline_level" id="baseline_level_label" class="block text-xs font-semibold mb-1">Current Baseline (Requests &amp; Prompts)</label>
+                            <input type="text" id="baseline_level" name="baseline_level" value="{{ old('baseline_level') }}" placeholder="e.g. 2 of 5 requests (3 prompts)" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)]">
                         </div>
 
                         <div>
-                            <label for="target_level" class="block text-xs font-semibold mb-1">Target Level (%)</label>
-                            <input type="text" id="target_level" name="target_level" value="{{ old('target_level', '80') }}" placeholder="e.g. 80" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)]">
+                            <label for="target_level" id="target_level_label" class="block text-xs font-semibold mb-1">Target Outcome (Requests &amp; Prompts)</label>
+                            <input type="text" id="target_level" name="target_level" value="{{ old('target_level') }}" placeholder="e.g. 4 of 5 requests (0 to 1 prompt)" required class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)]">
                         </div>
 
                         <div>
@@ -558,9 +573,12 @@
                                 name="goal_description"
                                 value="{{ old('goal_description') }}"
                                 required
-                                placeholder="e.g. Initiate two-word functional requests during structured play in 4 out of 5 opportunities."
+                                placeholder="e.g. Initiate functional requests using a gesture, picture card, or 2-word phrase in 4 of 5 tries with at most 1 prompt."
                                 class="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs text-[var(--ink)]"
                             >
+                            <p id="goal_domain_hint" class="text-[11px] text-[var(--ink-soft)] mt-1">
+                                Objective measure: count successful requests out of tries given and prompts needed.
+                            </p>
                         </div>
 
                         <div class="flex items-end">
@@ -577,9 +595,9 @@
                         @foreach ($therapyGoals as $goal)
                             @php
                                 $goalStatus = strtolower($goal->status ?? 'active');
-                                $progressPct = is_numeric($goal->baseline_level) && is_numeric($goal->target_level) && (float) $goal->target_level > 0
-                                    ? min(100, round(((float) $goal->baseline_level / (float) $goal->target_level) * 100))
-                                    : ($goalStatus === 'completed' ? 100 : 50);
+                                $progressPct = $goal->progressPercentage();
+                                $achievedMsCount = $goal->milestones->where('achieved_flag', true)->count();
+                                $totalMsCount = $goal->milestones->count();
                             @endphp
                             <div class="border border-[var(--line)] rounded-2xl p-5 flex flex-col justify-between bg-white space-y-4">
                                 <div class="space-y-3">
@@ -594,27 +612,33 @@
 
                                     <h4 class="text-sm font-bold leading-snug">{{ $goal->goal_description }}</h4>
 
-                                    {{-- Progress Bar --}}
+                                    {{-- Objective Baseline, Target & Progress Bar --}}
                                     <div>
-                                        <div class="flex justify-between text-[11px] font-semibold mb-1">
-                                            <span class="text-[var(--ink-soft)]">Current: {{ $goal->baseline_level }} → Target: {{ $goal->target_level }}</span>
-                                            <span class="text-[var(--ink)]">{{ $progressPct }}%</span>
+                                        <div class="flex flex-wrap justify-between gap-2 text-[11px] font-semibold mb-1">
+                                            <span class="text-[var(--ink-soft)]">Baseline: <strong class="text-[var(--ink)]">{{ $goal->baseline_level }}</strong> → Target: <strong class="text-[var(--ink)]">{{ $goal->target_level }}</strong></span>
+                                            <span class="text-[var(--ink)]">
+                                                @if ($totalMsCount > 0)
+                                                    {{ $achievedMsCount }}/{{ $totalMsCount }} milestones ({{ $progressPct }}%)
+                                                @else
+                                                    {{ $progressPct }}%
+                                                @endif
+                                            </span>
                                         </div>
                                         <div class="h-2 w-full rounded-full bg-[var(--canvas)] border border-[var(--line)] overflow-hidden">
                                             <div class="h-full bg-[var(--ink)] rounded-full transition-all duration-300" style="width: {{ $progressPct }}%;"></div>
                                         </div>
                                     </div>
 
-                                    {{-- Update Goal Status / Levels Form --}}
+                                    {{-- Update Goal Status / Objective Measures Form --}}
                                     <form method="POST" action="{{ route('clinician.goals.update', [$child, $goal]) }}" class="pt-2 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
                                         @csrf
                                         @method('PATCH')
                                         <div>
-                                            <label class="block text-[10px] font-semibold text-[var(--ink-soft)] mb-0.5">Current Level</label>
+                                            <label class="block text-[10px] font-semibold text-[var(--ink-soft)] mb-0.5">Current Baseline</label>
                                             <input type="text" name="baseline_level" value="{{ $goal->baseline_level }}" class="w-full rounded-md border border-[var(--line)] bg-[var(--canvas)] px-2.5 py-1.5 text-xs">
                                         </div>
                                         <div>
-                                            <label class="block text-[10px] font-semibold text-[var(--ink-soft)] mb-0.5">Target Level</label>
+                                            <label class="block text-[10px] font-semibold text-[var(--ink-soft)] mb-0.5">Target Outcome</label>
                                             <input type="text" name="target_level" value="{{ $goal->target_level }}" class="w-full rounded-md border border-[var(--line)] bg-[var(--canvas)] px-2.5 py-1.5 text-xs">
                                         </div>
                                         <div>
@@ -861,6 +885,100 @@
         textarea.value = existing ? (existing + ' ' + templateText) : templateText;
         textarea.focus();
     }
+
+    const goalDomainPresets = {
+        'Communication': {
+            baselineLabel: 'Current Baseline (Requests & Prompts)',
+            targetLabel: 'Target Outcome (Requests & Prompts)',
+            baselinePlaceholder: 'e.g. 2 of 5 requests (3 prompts)',
+            targetPlaceholder: 'e.g. 4 of 5 requests (0 to 1 prompt)',
+            goalPlaceholder: 'e.g. Initiate functional requests using a gesture, picture card, or 2-word phrase in 4 of 5 tries with at most 1 prompt.',
+            hint: 'Objective measure: count successful requests out of tries given and prompts needed.',
+            exampleBaseline: '2 of 5 requests (3 prompts)',
+            exampleTarget: '4 of 5 requests (0 to 1 prompt)',
+            exampleGoal: 'Initiate functional requests using a clear gesture, picture card, or 2-word phrase during snack and play routines in 4 of 5 tries with at most 1 prompt.'
+        },
+        'Social Interaction': {
+            baselineLabel: 'Current Baseline (Turns / Interaction)',
+            targetLabel: 'Target Outcome (Turns / Interaction)',
+            baselinePlaceholder: 'e.g. 1 to 2 turns with prompts',
+            targetPlaceholder: 'e.g. 4+ turns independently',
+            goalPlaceholder: 'e.g. Sustain 4 consecutive back and forth turns during structured ball or block play with a caregiver.',
+            hint: 'Objective measure: count consecutive back and forth play turns or shared responses.',
+            exampleBaseline: '1 to 2 turns',
+            exampleTarget: '4+ turns independently',
+            exampleGoal: 'Sustain 4 consecutive back and forth turns during structured ball or block play with a caregiver.'
+        },
+        'Adaptive & Daily Living': {
+            baselineLabel: 'Current Baseline (Routine Steps)',
+            targetLabel: 'Target Outcome (Routine Steps)',
+            baselinePlaceholder: 'e.g. 1 of 3 steps (full help)',
+            targetPlaceholder: 'e.g. 3 of 3 steps independently',
+            goalPlaceholder: 'e.g. Complete a 3-step daily routine (washing hands or putting on shoes) independently in 4 of 5 opportunities.',
+            hint: 'Objective measure: count daily living steps completed independently out of total steps.',
+            exampleBaseline: '1 of 3 steps (hand guidance)',
+            exampleTarget: '3 of 3 steps independently',
+            exampleGoal: 'Complete a 3-step handwashing or tidying routine independently in 4 of 5 daily opportunities.'
+        },
+        'Engagement & Attention': {
+            baselineLabel: 'Current Baseline (Focus Duration)',
+            targetLabel: 'Target Outcome (Focus Duration)',
+            baselinePlaceholder: 'e.g. 2 mins (3 redirections)',
+            targetPlaceholder: 'e.g. 8 to 10 mins (1 prompt)',
+            goalPlaceholder: 'e.g. Stay focused on a tabletop or play task for 8 to 10 minutes with at most 1 verbal cue.',
+            hint: 'Objective measure: track active focus minutes on task and number of redirections needed.',
+            exampleBaseline: '2 mins (3 redirections)',
+            exampleTarget: '8 to 10 mins (at most 1 prompt)',
+            exampleGoal: 'Stay engaged in a structured tabletop or play activity for 8 to 10 minutes with at most 1 verbal reminder.'
+        },
+        'Sensory & Emotional Regulation': {
+            baselineLabel: 'Current Baseline (Calm Transitions)',
+            targetLabel: 'Target Outcome (Calm Transitions)',
+            baselinePlaceholder: 'e.g. 1 of 4 calm transitions',
+            targetPlaceholder: 'e.g. 3 of 4 calm transitions (under 2 min)',
+            goalPlaceholder: 'e.g. Transition from preferred play to daily routines within 2 minutes using a First, Then picture card in 3 of 4 attempts.',
+            hint: 'Objective measure: count calm transitions or settling time in minutes after routine changes.',
+            exampleBaseline: '1 of 4 calm transitions (5 min recovery)',
+            exampleTarget: '3 of 4 calm transitions (under 2 min)',
+            exampleGoal: 'Transition from preferred play to a daily routine within 2 minutes using a visual First, Then card and countdown in 3 of 4 attempts.'
+        }
+    };
+
+    function updateGoalDomainGuidance() {
+        const domainEl = document.getElementById('goal_domain');
+        if (!domainEl) return;
+        const preset = goalDomainPresets[domainEl.value] || goalDomainPresets['Communication'];
+
+        const baseLabel = document.getElementById('baseline_level_label');
+        const targetLabel = document.getElementById('target_level_label');
+        const baseInput = document.getElementById('baseline_level');
+        const targetInput = document.getElementById('target_level');
+        const goalInput = document.getElementById('goal_description');
+        const hintEl = document.getElementById('goal_domain_hint');
+
+        if (baseLabel) baseLabel.textContent = preset.baselineLabel;
+        if (targetLabel) targetLabel.textContent = preset.targetLabel;
+        if (baseInput) baseInput.placeholder = preset.baselinePlaceholder;
+        if (targetInput) targetInput.placeholder = preset.targetPlaceholder;
+        if (goalInput) goalInput.placeholder = preset.goalPlaceholder;
+        if (hintEl) hintEl.textContent = preset.hint;
+    }
+
+    function fillDomainGoalExample() {
+        const domainEl = document.getElementById('goal_domain');
+        if (!domainEl) return;
+        const preset = goalDomainPresets[domainEl.value] || goalDomainPresets['Communication'];
+
+        const baseInput = document.getElementById('baseline_level');
+        const targetInput = document.getElementById('target_level');
+        const goalInput = document.getElementById('goal_description');
+
+        if (baseInput) baseInput.value = preset.exampleBaseline;
+        if (targetInput) targetInput.value = preset.exampleTarget;
+        if (goalInput) goalInput.value = preset.exampleGoal;
+    }
+
+    document.addEventListener('DOMContentLoaded', updateGoalDomainGuidance);
 </script>
 </body>
 </html>

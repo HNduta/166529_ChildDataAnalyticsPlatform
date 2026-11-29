@@ -862,6 +862,23 @@ class BehaviouralAnalyticsDataTest extends TestCase
         $this->assertTrue($milestone->achieved_flag);
         $this->assertNotNull($milestone->date_achieved);
 
+        // 5b. Assigned clinician can also create domain-objective goals without guessing percentages
+        $this->actingAs($assignedClinician)
+            ->post(route('clinician.goals.store', $child), [
+                'goal_domain' => 'Social Interaction',
+                'goal_description' => 'Sustain 4 consecutive back and forth turns during structured ball or block play with a caregiver.',
+                'baseline_level' => '1 to 2 turns',
+                'target_level' => '4+ turns independently',
+                'target_date' => '2026-12-30',
+                'status' => 'active',
+            ])
+            ->assertRedirect(route('clinician.children.show', $child));
+
+        $socialGoal = $child->therapyGoals()->where('goal_domain', 'Social Interaction')->firstOrFail();
+        $this->assertSame('1 to 2 turns', $socialGoal->baseline_level);
+        $this->assertSame('4+ turns independently', $socialGoal->target_level);
+        $this->assertSame(25, $socialGoal->progressPercentage());
+
         // Caregiver immediately sees the clinician's therapy goal and achieved milestone
         $caregiverGoalsPage = $this->actingAs($caregiver)->get(route('children.goals-milestones', $child));
         $caregiverGoalsPage->assertStatus(200);

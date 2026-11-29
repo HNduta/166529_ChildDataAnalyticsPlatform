@@ -1020,18 +1020,17 @@
                             <div class="space-y-4">
                                 @foreach($therapyGoals->take(4) as $goal)
                                     @php
-                                        $totalMs = $goal->milestones->count();
-                                        $achievedMs = $goal->milestones->where('achieved_flag', true)->count();
-                                        $progressPct = $totalMs > 0
-                                            ? round(($achievedMs / $totalMs) * 100)
-                                            : ($goal->status === 'achieved' ? 100 : ($goal->status === 'active' ? 35 : 0));
+                                        $progressPct = $goal->progressPercentage();
                                     @endphp
                                     <div class="p-3.5 rounded-xl bg-[var(--canvas)] border border-[var(--line)]">
                                         <div class="flex items-center justify-between gap-2 mb-1">
                                             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">{{ $goal->goal_domain }}</span>
                                             <span class="text-xs font-extrabold">{{ $progressPct }}%</span>
                                         </div>
-                                        <p class="text-xs font-semibold leading-snug mb-2">{{ $goal->goal_description }}</p>
+                                        <p class="text-xs font-semibold leading-snug mb-1">{{ $goal->goal_description }}</p>
+                                        <p class="text-[11px] text-[var(--ink-soft)] mb-2">
+                                            Baseline: <strong>{{ $goal->baseline_level }}</strong> → Target: <strong>{{ $goal->target_level }}</strong>
+                                        </p>
                                         <div class="w-full h-1.5 bg-[var(--line)] rounded-full overflow-hidden">
                                             <div class="h-full bg-[var(--ink)] rounded-full" style="width: {{ $progressPct }}%;"></div>
                                         </div>
