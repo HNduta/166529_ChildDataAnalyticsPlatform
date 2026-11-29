@@ -147,8 +147,16 @@ class ClinicianDashboardController extends Controller
             'behaviouralRecords' => fn ($q) => $q->with('predictions')->latest('observation_date')->latest('id'),
             'predictions' => fn ($q) => $q->with('observation')->latest('date_generated')->latest('id'),
             'therapyGoals' => fn ($q) => $q->with(['milestones' => fn ($m) => $m->latest('id'), 'clinician'])->latest('id'),
-            'recommendations' => fn ($q) => $q->with('prediction')->latest('date_generated')->latest('id'),
+            'recommendations' => fn ($q) => $q->with('prediction')
+                ->where('status', '!=', 'archived')
+                ->latest('date_generated')
+                ->latest('id'),
         ]);
+
+        $activeRecommendations = $child->recommendations
+            ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->values();
 
         $observations = $child->behaviouralRecords;
         $latestObservation = $observations->first();
@@ -183,7 +191,8 @@ class ClinicianDashboardController extends Controller
             'activeGoalsCount',
             'completedGoalsCount',
             'achievedMilestonesCount',
-            'totalMilestonesCount'
+            'totalMilestonesCount',
+            'activeRecommendations'
         ));
     }
 

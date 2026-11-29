@@ -168,7 +168,14 @@ class ChildController extends Controller
         $averageDuration = (clone $allChildRecords)->avg('session_duration_minutes');
 
         $therapyGoalsCount = $child->therapyGoals()->count();
-        $recommendationsCount = $child->recommendations()->count();
+        $recommendationsCount = $child->recommendations()
+            ->where('status', '!=', 'archived')
+            ->latest('date_generated')
+            ->latest('id')
+            ->get()
+            ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->count();
         $latestPrediction = $child->predictions()->latest('date_generated')->first();
         $clinicians = $child->clinicians()->get();
 
@@ -453,8 +460,13 @@ class ChildController extends Controller
 
         $recommendations = $child->recommendations()
             ->with('prediction')
+            ->where('status', '!=', 'archived')
             ->latest('date_generated')
-            ->get();
+            ->latest('id')
+            ->get()
+            ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+            ->take(2)
+            ->values();
 
         $therapyGoals = $child->therapyGoals()->with('milestones')->get();
         $clinicians = $child->clinicians()->get();

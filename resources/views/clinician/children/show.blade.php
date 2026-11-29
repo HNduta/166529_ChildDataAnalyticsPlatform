@@ -816,18 +816,25 @@
             </section>
 
             {{-- ===================== CAREGIVER HOME SUPPORT RECOMMENDATIONS ===================== --}}
+            @php
+                $displayRecommendations = ($activeRecommendations ?? $child->recommendations)
+                    ->filter(fn ($rec) => strtolower((string) $rec->status) !== 'archived')
+                    ->unique(fn ($rec) => strtolower(trim((string) $rec->category)))
+                    ->take(2)
+                    ->values();
+            @endphp
             <section id="caregiver-recommendations-section" class="bg-white border border-[var(--line)] rounded-2xl p-5 sm:p-6 space-y-4">
                 <div>
                     <p class="eyebrow uppercase mb-0.5">Home-to-Clinic Continuity</p>
-                    <h2 class="text-lg font-bold tracking-tight">Caregiver Home Support Recommendations ({{ $child->recommendations->count() }})</h2>
+                    <h2 class="text-lg font-bold tracking-tight">Caregiver Home Support Recommendations ({{ $displayRecommendations->count() }})</h2>
                     <p class="text-xs text-[var(--ink-soft)] mt-0.5">
-                        Everyday support activities shared with {{ $child->first_name }}'s caregiver and their home practice status.
+                        Top 2 priority everyday support activities currently shared with {{ $child->first_name }}'s caregiver and their home practice status.
                     </p>
                 </div>
 
-                @if ($child->recommendations->isNotEmpty())
+                @if ($displayRecommendations->isNotEmpty())
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        @foreach ($child->recommendations as $rec)
+                        @foreach ($displayRecommendations as $rec)
                             @php
                                 $guide = $rec->caregiverActivityGuide($child->first_name);
                                 $isPractised = in_array(strtolower((string) $rec->status), ['implemented', 'completed'], true);
